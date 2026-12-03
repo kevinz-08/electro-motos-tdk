@@ -2,7 +2,8 @@
 
 /**
  * "Productos destacados" de la home: baraja en el navegador los candidatos que
- * cachea el servidor (`getCachedFeaturedProducts`) y muestra 4.
+ * cachea el servidor (`getCachedFeaturedProducts`) y muestra 8 en móvil (fila
+ * deslizable, README §33) y 4 en escritorio.
  *
  * La aleatoriedad vive aquí y no en el servidor porque la home se cachea sin TTL
  * (README §27): un `ORDER BY RANDOM()` en el servidor quedaría congelado.
@@ -14,8 +15,10 @@
 import { useSyncExternalStore } from 'react'
 import type { Product } from '@h2r/domain'
 import { ProductCard } from './ProductCard'
+import { AutoScrollRow } from './AutoScrollRow'
 
-const VISIBLE_COUNT = 4
+const MOBILE_COUNT = 8
+const DESKTOP_COUNT = 4
 
 let clientSeed: number | undefined
 const subscribe = () => () => {}
@@ -42,19 +45,26 @@ function seededShuffle<T>(items: readonly T[], seed: number): T[] {
 
 export function FeaturedProducts({ products }: { products: Product[] }) {
   const seed = useSyncExternalStore(subscribe, getClientSeed, getServerSeed)
-  const visible = seededShuffle(products, seed).slice(0, VISIBLE_COUNT)
+  const visible = seededShuffle(products, seed).slice(0, MOBILE_COUNT)
 
   return (
-    <>
+    <AutoScrollRow className="md:grid md:grid-cols-4 md:gap-6">
       {/*
         Sin `priority`: los destacados van bajo el hero, que es el
         elemento LCP de la home. Precargarlos generaba dos
         <link rel="preload"> que le competían el ancho de banda
         (docs/seo/01-resultados.md).
       */}
-      {visible.map((product) => (
-        <ProductCard key={product.id} product={product} />
+      {visible.map((product, i) => (
+        // La key es la posición, no el producto: si el hueco se moviera al barajar,
+        // el scroll-snap lo seguiría y la fila arrancaría desplazada.
+        <div
+          key={i}
+          className={`relative shrink-0 snap-start w-[40vw] max-w-[220px] md:w-auto md:max-w-none [&>*]:h-full ${i >= DESKTOP_COUNT ? 'md:hidden' : ''}`}
+        >
+          <ProductCard key={product.id} product={product} />
+        </div>
       ))}
-    </>
+    </AutoScrollRow>
   )
 }

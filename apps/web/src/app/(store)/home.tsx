@@ -7,7 +7,7 @@
  *   2. TRUST BAR — Sellos de confianza con iconos SVG
  *   3. CATEGORÍAS — Grid horizontal de categorías con imágenes
  *   3b. PRODUCTOS DESTACADOS — 4 productos in-stock más recientes
- *   3c. KITS PARA MOTOS — hasta 4 kits visibles, apilados a ancho completo (se administran en /admin/kits)
+ *   3c. KITS PARA MOTOS — hasta 4 kits visibles: carrusel en móvil, filas en escritorio (se administran en /admin/kits)
  *   4. MARCAS — 8 logos de marcas aliadas, cada uno enlaza al buscador
  *   5. VENDEDOR VERIFICADO — sellos de Mercado Libre y Addi
  *   5. SOCIAL PROOF — Reseñas reales de ProductReview (no se pinta si no hay ninguna)
@@ -15,6 +15,7 @@
  *   7. CTA FINAL — Sección combinada de contacto directo
  */
 import Link from 'next/link'
+import { AutoScrollRow } from '@/components/store/AutoScrollRow'
 import { FeaturedProducts } from '@/components/store/FeaturedProducts'
 import { HeroBannerCarousel } from '@/components/store/HeroBannerCarousel'
 import { HomeIntro } from '@/components/store/HomeIntro'
@@ -80,9 +81,9 @@ export default async function HomePage() {
 
       {/* 3b. Productos destacados */}
       {featuredProducts.length > 0 && (
-        <section className="py-20 px-4 bg-white border-t border-gray-100">
+        <section className="py-12 md:py-20 px-4 bg-white border-t border-gray-100">
           <div className="max-w-6xl mx-auto">
-            <div className="flex items-end justify-between mb-10">
+            <div className="flex items-end justify-between mb-6 md:mb-10">
               <div>
                 <h2 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
                   Productos destacados
@@ -101,11 +102,9 @@ export default async function HomePage() {
                 </svg>
               </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {/* El servidor cachea 12 candidatos y el navegador baraja 4 (README §27). */}
-              <FeaturedProducts products={featuredProducts} />
-            </div>
-            <div className="mt-8 text-center sm:hidden">
+            {/* El servidor cachea 12 candidatos y el navegador los baraja (README §27 y §33). */}
+            <FeaturedProducts products={featuredProducts} />
+            <div className="mt-6 text-center sm:hidden">
               <Link
                 href="/catalogo?showAll=true"
                 className="inline-flex items-center gap-1 text-sky-600 font-semibold hover:text-sky-700 text-sm transition-colors"
@@ -120,11 +119,11 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 3c. Kits para motos — hasta 4 filas a ancho completo; sin kits visibles no se pinta */}
+      {/* 3c. Kits para motos — hasta 4; carrusel en móvil, filas en escritorio; sin kits visibles no se pinta */}
       {homeKits.length > 0 && (
-        <section className="py-20 px-4 bg-gray-50 border-t border-gray-100">
+        <section className="py-12 md:py-20 px-4 bg-gray-50 border-t border-gray-100">
           <div className="max-w-6xl mx-auto">
-            <div className="flex items-end justify-between mb-10">
+            <div className="flex items-end justify-between mb-6 md:mb-10">
               <div>
                 <h2 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
                   Conoce los Kits para Motos
@@ -143,12 +142,14 @@ export default async function HomePage() {
                 </svg>
               </Link>
             </div>
-            <div className="flex flex-col gap-6">
+            <AutoScrollRow className="md:flex-col md:gap-6">
               {homeKits.map((kit, i) => (
-                <KitFeatureRow key={kit.id} kit={kit} reverse={i % 2 === 1} />
+                <div key={kit.id} className="relative shrink-0 snap-start w-[72vw] max-w-[320px] md:w-auto md:max-w-none [&>*]:h-full">
+                  <KitFeatureRow kit={kit} reverse={i % 2 === 1} />
+                </div>
               ))}
-            </div>
-            <div className="mt-8 text-center sm:hidden">
+            </AutoScrollRow>
+            <div className="mt-6 text-center sm:hidden">
               <Link
                 href="/kits"
                 className="inline-flex items-center gap-1 text-sky-600 font-semibold hover:text-sky-700 text-sm transition-colors"

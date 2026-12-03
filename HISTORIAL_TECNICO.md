@@ -7102,3 +7102,15 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `home.tsx`, `FeaturedProducts.tsx`, `README.md` (secciones 30, 32 y 33).
 
 *Última actualización: 2026-12-03*
+
+## 106. El encabezado de la home baja antes de las preguntas frecuentes
+
+**Contexto:** tras subir los destacados (§105), el bloque `<h1>` "H2R Online Store: tienda de repuestos para moto" quedaba a mitad de la página y la partía.
+
+**Cambios:** `HomeIntro` pasa a ir después de las reseñas y antes del FAQ, con borde arriba y abajo. El texto no cambia.
+
+**Pendiente:** el `<h1>` se había puesto arriba para la búsqueda de marca "tienda h2r" (README §26.12). Revisar Search Console unas semanas después de publicar.
+
+**Archivos modificados:** `home.tsx`, `HomeIntro.tsx`, `README.md` (sección 33).
+
+*Última actualización: 2026-12-03*

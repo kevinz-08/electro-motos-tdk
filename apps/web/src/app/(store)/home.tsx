@@ -4,13 +4,13 @@
  * Secciones (de arriba a abajo):
  *   1. HERO — Carrusel full-screen con CTA principal + explorar
  *   2. PRODUCTOS DESTACADOS — 4 productos in-stock (2 × 2 en móvil)
- *   2b. INTRO — el <h1> de la página (marca + qué vende)
  *   3. TRUST BAR — Sellos de confianza con iconos SVG
  *   4. CATEGORÍAS — Grid horizontal de categorías con imágenes
  *   5. KITS PARA MOTOS — hasta 4 kits: carrusel en móvil, filas en escritorio (se administran en /admin/kits)
  *   6. MARCAS — 8 logos de marcas aliadas, cada uno enlaza al buscador
  *   7. VENDEDOR VERIFICADO — sellos de Mercado Libre y Addi
  *   8. SOCIAL PROOF — Reseñas reales de ProductReview (no se pinta si no hay ninguna)
+ *   8b. INTRO — el <h1> de la página (marca + qué vende)
  *   9. FAQ — Acordeón de preguntas frecuentes
  *   10. CTA FINAL — Sección combinada de contacto directo
  */
@@ -110,9 +110,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 2b. <h1> de la home — debajo del hero para no competir por el LCP (README §26.12) */}
-      <HomeIntro />
-
       {/* 3. Trust badges (iconos SVG) */}
       <TrustBadges />
 
@@ -172,6 +169,9 @@ export default async function HomePage() {
 
       {/* 8. Social proof (testimonios + stats) */}
       <SocialProof />
+
+      {/* 8b. <h1> de la home — presentación de la tienda, antes de las preguntas (README §33) */}
+      <HomeIntro />
 
       {/*
         9. FAQ — el acordeón visible y su FAQPage salen del mismo array

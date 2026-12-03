@@ -2319,7 +2319,7 @@ Los kits (`/admin/kits`, ver `docs/seo/plan-kits.md`) ahora se ven en toda la ti
 
 ## 33. Home en móvil: carruseles y vista más limpia
 
-**Orden de la home:** Hero → Productos destacados → encabezado `<h1>` → sellos de confianza → Categorías → Kits → Marcas.
+**Orden de la home:** Hero → Productos destacados → sellos de confianza → Categorías → Kits → Marcas → vendedor verificado → reseñas → encabezado `<h1>` (`HomeIntro`) → preguntas frecuentes → contacto. El `<h1>` bajó desde debajo del hero (§26.12): conviene vigilar en Search Console la búsqueda de marca "tienda h2r".
 
 Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
 

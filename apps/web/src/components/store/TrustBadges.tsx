@@ -10,6 +10,7 @@ const buildBadges = (freeShippingThreshold: number) => [
       </svg>
     ),
     label: freeShippingThreshold > 0 ? `Envío gratis desde ${formatCOP(freeShippingThreshold)}` : 'Envíos a toda Colombia',
+    short: freeShippingThreshold > 0 ? `Gratis desde ${formatCOP(freeShippingThreshold)}` : 'Envíos a Colombia',
     sub: 'A toda Colombia',
   },
   {
@@ -19,6 +20,7 @@ const buildBadges = (freeShippingThreshold: number) => [
       </svg>
     ),
     label: 'Cambio fácil',
+    short: 'Cambio fácil',
     sub: 'Garantía de hasta 6 meses',
   },
   {
@@ -28,6 +30,7 @@ const buildBadges = (freeShippingThreshold: number) => [
       </svg>
     ),
     label: 'Compra protegida',
+    short: 'Compra protegida',
     sub: 'Por Wompi y Addi',
   },
   {
@@ -37,6 +40,7 @@ const buildBadges = (freeShippingThreshold: number) => [
       </svg>
     ),
     label: 'Atención personalizada',
+    short: 'Te asesoramos',
     sub: 'Escríbenos',
   },
 ]
@@ -46,19 +50,23 @@ export async function TrustBadges() {
   const BADGES = buildBadges(freeShippingThreshold)
   return (
     <section id="trust-badges" className="border-y border-white/10 bg-black">
-      <div className="max-w-6xl mx-auto px-4 py-5">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
+      <div className="max-w-6xl mx-auto px-2 py-3 md:px-4 md:py-5">
+        <div className="grid grid-cols-4 gap-x-1 md:gap-x-6">
           {BADGES.map((badge) => (
             <Fragment key={badge.label}>
-              <div className="flex items-center gap-3">
-                <span className="shrink-0 w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-sky-400">
+              <div className="flex flex-col items-center gap-1 text-center md:flex-row md:gap-3 md:text-left">
+                <span className="shrink-0 w-6 h-6 md:w-10 md:h-10 rounded-full md:bg-white/5 flex items-center justify-center text-sky-400">
                   {badge.icon}
                 </span>
                 <div>
-                  <p className="font-semibold text-xs md:text-sm text-white leading-tight">
+                  {/* Móvil: una sola fila de 4 con texto corto y sin línea secundaria (README §33). */}
+                  <p className="text-[11px] font-semibold text-white leading-tight md:hidden">
+                    {badge.short}
+                  </p>
+                  <p className="hidden font-semibold text-sm text-white leading-tight md:block">
                     {badge.label}
                   </p>
-                  <p className="text-[11px] text-white/50 mt-0.5">
+                  <p className="hidden text-[11px] text-white/50 mt-0.5 md:block">
                     {badge.sub}
                   </p>
                 </div>

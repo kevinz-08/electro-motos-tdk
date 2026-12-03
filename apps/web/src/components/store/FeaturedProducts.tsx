@@ -2,7 +2,8 @@
 
 /**
  * "Productos destacados" de la home: baraja en el navegador los candidatos que
- * cachea el servidor (`getCachedFeaturedProducts`) y muestra 4.
+ * cachea el servidor (`getCachedFeaturedProducts`) y muestra 4: cuadrícula
+ * de 2 × 2 en móvil y una fila en escritorio (README §33).
  *
  * La aleatoriedad vive aquí y no en el servidor porque la home se cachea sin TTL
  * (README §27): un `ORDER BY RANDOM()` en el servidor quedaría congelado.
@@ -45,16 +46,15 @@ export function FeaturedProducts({ products }: { products: Product[] }) {
   const visible = seededShuffle(products, seed).slice(0, VISIBLE_COUNT)
 
   return (
-    <>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
       {/*
-        Sin `priority`: los destacados van bajo el hero, que es el
-        elemento LCP de la home. Precargarlos generaba dos
-        <link rel="preload"> que le competían el ancho de banda
-        (docs/seo/01-resultados.md).
+        Sin `priority`: el elemento LCP de la home es el hero, que va encima.
+        Precargar los destacados generaba dos <link rel="preload"> que le
+        competían el ancho de banda (docs/seo/01-resultados.md).
       */}
       {visible.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}
-    </>
+    </div>
   )
 }

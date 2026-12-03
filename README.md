@@ -2286,7 +2286,7 @@ Un PDF por sección del admin, en `docs/manuales-admin/pdf/`: Productos, Cupones
 
 ## 30. Sección "Marcas que respaldan tu moto" (home)
 
-Sección de fondo blanco en la home, entre **Categorías** y **Productos destacados**, con 8 logos de marcas aliadas: Bosch, Liqui Moly, Dunlop, Kontrol, Varroc, Magna, Motoled y NGK.
+Sección de fondo blanco en la home, debajo de **Kits para Motos**, con 8 logos de marcas aliadas: Bosch, Liqui Moly, Dunlop, Kontrol, Varroc, Magna, Motoled y NGK.
 
 - **Componente:** `apps/web/src/components/store/BrandsShowcase.tsx` (Server Component, sin estado). La lista de marcas es un array estático `BRANDS` dentro del archivo.
 - **Logos:** `apps/web/public/assets/marcasConocidas/`. Para cambiar un logo se reemplaza el archivo y su ruta en `BRANDS`.
@@ -2310,9 +2310,25 @@ Componente reutilizable que muestra que la tienda vende en **Mercado Libre** y e
 Los kits (`/admin/kits`, ver `docs/seo/plan-kits.md`) ahora se ven en toda la tienda y cada uno puede tener su propia imagen.
 
 - **Navbar:** enlace fijo **"Kits"** entre *Categorías* y *Catálogo* (desktop y menú móvil). Siempre visible; `/kits` muestra un estado vacío si no hay kits.
-- **Home:** sección **"Conoce los Kits para Motos"** debajo de *Productos destacados*: hasta **4 kits apilados a ancho completo** (`KitFeatureRow`, enlazan a `/kits/[slug]`). Si no hay kits visibles la sección no se pinta; si la lectura falla (p. ej. migración sin aplicar) la home se sirve igual sin ella. Se refresca con el tag de caché `kits`.
+- **Home:** sección **"Conoce los Kits para Motos"** debajo de *Categorías*: hasta **4 kits** (apilados a ancho completo en escritorio; carrusel en móvil, sección 33) (`KitFeatureRow`, enlazan a `/kits/[slug]`). Si no hay kits visibles la sección no se pinta; si la lectura falla (p. ej. migración sin aplicar) la home se sirve igual sin ella. Se refresca con el tag de caché `kits`.
 - **Imágenes por kit (opcionales):** el formulario de `/admin/kits` permite subir una imagen **para computador** (ideal 1600×686, 21:9) y otra **para celular** (ideal 1080×1080, 1:1). JPG/PNG/WEBP, máx. 5 MB, a Cloudinary (`h2r-online-store/kits`). Se muestran con `<picture>` en la home y en la tarjeta de `/kits`.
 - **Cadena de respaldo:** imagen de esa variante → imagen de la otra variante → foto del primer producto del kit (se muestra contenida sobre fondo claro, `imageIsFallback`).
 - **Limpieza en Cloudinary:** al reemplazar una imagen, borrar el kit o descartar una subida sin guardar se borra el asset huérfano (`POST /admin/kits/discard-image` solo acepta la carpeta de kits y nunca una imagen en uso).
 - **Base de datos:** migración aditiva `20261126100000_kit_images` (4 columnas nulables en `Kit`: `desktopImageUrl/PublicId`, `mobileImageUrl/PublicId`). Aplicar con `prisma migrate deploy` **antes** de desplegar el código.
 - **Kits de ejemplo:** `pnpm --filter @h2r/database seed:kits` (dry-run) y `... seed:kits -- --apply` crean 4 kits con productos reales en stock (idempotente por `slug`). Las imágenes se suben después desde el admin.
+
+## 33. Home en móvil: carruseles y vista más limpia
+
+**Orden de la home:** Hero → sellos de confianza → Productos destacados → Categorías → Kits → Marcas → vendedor verificado → reseñas → encabezado `<h1>` (`HomeIntro`) → preguntas frecuentes → contacto. El `<h1>` bajó desde debajo del hero (§26.12): conviene vigilar en Search Console la búsqueda de marca "tienda h2r".
+
+Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
+
+- **Categorías (`CategoryGrid`):** fila deslizable con tarjetas grandes (60 % del ancho, máx. 240 px). Sin movimiento automático.
+- **Productos destacados:** es la primera sección debajo del hero (en móvil y escritorio). En móvil, cuadrícula de **2 × 2** sin carrusel; en escritorio, 4 en una fila. Muestra 4 de los 12 que cachea el servidor (`FeaturedProducts`).
+- **Kits:** fila deslizable con tarjetas del 72 % del ancho (máx. 320 px), imagen cuadrada y sin descripción.
+- **Movimiento automático (`AutoScrollRow`):** los kits avanzan una tarjeta cada 3,5 s y vuelven al inicio al llegar al final. Se pausa mientras el usuario toca la fila (se reanuda 4 s después de soltar), cuando la sección no está en pantalla, con la pestaña oculta, con foco de teclado dentro y con "reducir movimiento" activado.
+- **Sellos de confianza (`TrustBadges`):** en móvil son una franja delgada de una fila (4 columnas, icono arriba y texto corto, sin línea secundaria). El envío gratis mantiene el monto mínimo visible.
+- **Espaciado:** las tres secciones usan menos margen vertical en móvil.
+- **Botón de carrito (`ProductCard`):** en pantallas táctiles está siempre visible (antes solo aparecía al pasar el cursor, pero se podía tocar sin verlo). Aplica a todas las tarjetas de producto, también en el catálogo.
+
+> Al meter elementos en una fila deslizable, cada ítem debe ser `relative`: sin eso, el `sr-only` de `PriceTag` ensancha toda la página en móvil (`apps/web/e2e/mobile-overflow.spec.ts`).

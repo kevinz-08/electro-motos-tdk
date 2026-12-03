@@ -7076,3 +7076,51 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `apps/web/src/app/(store)/home.tsx`, `VerifiedSellerBadges.tsx` (comentario), `README.md`.
 
 *Última actualización: 2026-11-24*
+
+## 104. Home en móvil: categorías grandes y carruseles automáticos
+
+**Contexto:** en el celular las categorías se veían pequeñas y los destacados y kits, apilados y grandes, alargaban la home.
+
+**Cambios (solo < 768 px; escritorio igual):**
+- Categorías: tarjetas al 60 % del ancho (máx. 240 px), con marco de imagen blanco.
+- Productos destacados: una fila deslizable al 40 % del ancho; 8 productos en móvil, 4 en escritorio.
+- Kits: fila deslizable al 72 % del ancho, sin descripción.
+- Nuevo `AutoScrollRow`: avance automático cada 3,5 s con pausa al tocar, fuera de pantalla y con "reducir movimiento".
+- Menos margen vertical en las tres secciones.
+- `ProductCard`: botón de carrito visible (36 px) en pantallas táctiles; antes era invisible pero se podía tocar.
+
+**Detalle a recordar:** en `FeaturedProducts` la `key` de cada hueco es la posición. Con la key por producto, el scroll-snap seguía a la tarjeta al barajar y la fila arrancaba desplazada.
+
+**Archivos creados:** `apps/web/src/components/store/AutoScrollRow.tsx`. **Modificados:** `home.tsx`, `CategoryGrid.tsx`, `FeaturedProducts.tsx`, `KitFeatureRow.tsx`, `ProductCard.tsx`, `README.md` (sección 33).
+
+*Última actualización: 2026-12-03*
+
+## 105. Destacados como primera sección y en cuadrícula de 2 × 2
+
+**Cambios:** en `home.tsx`, "Productos destacados" pasa a ir justo debajo del hero, en móvil y escritorio (antes del `<h1>` de `HomeIntro` y de los sellos). En móvil deja de ser un carrusel (§104) y se muestra como cuadrícula de 2 × 2 con 4 productos; en escritorio siguen 4 en fila. `AutoScrollRow` queda solo para los kits.
+
+**Archivos modificados:** `home.tsx`, `FeaturedProducts.tsx`, `README.md` (secciones 30, 32 y 33).
+
+*Última actualización: 2026-12-03*
+
+## 106. El encabezado de la home baja antes de las preguntas frecuentes
+
+**Contexto:** tras subir los destacados (§105), el bloque `<h1>` "H2R Online Store: tienda de repuestos para moto" quedaba a mitad de la página y la partía.
+
+**Cambios:** `HomeIntro` pasa a ir después de las reseñas y antes del FAQ, con borde arriba y abajo. El texto no cambia.
+
+**Pendiente:** el `<h1>` se había puesto arriba para la búsqueda de marca "tienda h2r" (README §26.12). Revisar Search Console unas semanas después de publicar.
+
+**Archivos modificados:** `home.tsx`, `HomeIntro.tsx`, `README.md` (sección 33).
+
+*Última actualización: 2026-12-03*
+
+## 107. Sellos de confianza delgados y pegados al hero
+
+**Contexto:** la franja negra ocupaba mucho en móvil (2 × 2) y cortaba el paso de destacados a categorías.
+
+**Cambios:** `TrustBadges` va justo debajo del hero, antes de los destacados. En móvil es una sola fila de 4 columnas con icono y texto corto; el envío gratis conserva el monto mínimo. En escritorio el diseño no cambia, solo la posición.
+
+**Archivos modificados:** `TrustBadges.tsx`, `home.tsx`, `README.md` (sección 33).
+
+*Última actualización: 2026-12-03*

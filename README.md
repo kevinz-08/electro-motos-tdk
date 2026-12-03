@@ -2319,7 +2319,7 @@ Los kits (`/admin/kits`, ver `docs/seo/plan-kits.md`) ahora se ven en toda la ti
 
 ## 33. Home en móvil: carruseles y vista más limpia
 
-**Orden de la home:** Hero → Productos destacados → sellos de confianza → Categorías → Kits → Marcas → vendedor verificado → reseñas → encabezado `<h1>` (`HomeIntro`) → preguntas frecuentes → contacto. El `<h1>` bajó desde debajo del hero (§26.12): conviene vigilar en Search Console la búsqueda de marca "tienda h2r".
+**Orden de la home:** Hero → sellos de confianza → Productos destacados → Categorías → Kits → Marcas → vendedor verificado → reseñas → encabezado `<h1>` (`HomeIntro`) → preguntas frecuentes → contacto. El `<h1>` bajó desde debajo del hero (§26.12): conviene vigilar en Search Console la búsqueda de marca "tienda h2r".
 
 Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
 
@@ -2327,6 +2327,7 @@ Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
 - **Productos destacados:** es la primera sección debajo del hero (en móvil y escritorio). En móvil, cuadrícula de **2 × 2** sin carrusel; en escritorio, 4 en una fila. Muestra 4 de los 12 que cachea el servidor (`FeaturedProducts`).
 - **Kits:** fila deslizable con tarjetas del 72 % del ancho (máx. 320 px), imagen cuadrada y sin descripción.
 - **Movimiento automático (`AutoScrollRow`):** los kits avanzan una tarjeta cada 3,5 s y vuelven al inicio al llegar al final. Se pausa mientras el usuario toca la fila (se reanuda 4 s después de soltar), cuando la sección no está en pantalla, con la pestaña oculta, con foco de teclado dentro y con "reducir movimiento" activado.
+- **Sellos de confianza (`TrustBadges`):** en móvil son una franja delgada de una fila (4 columnas, icono arriba y texto corto, sin línea secundaria). El envío gratis mantiene el monto mínimo visible.
 - **Espaciado:** las tres secciones usan menos margen vertical en móvil.
 - **Botón de carrito (`ProductCard`):** en pantallas táctiles está siempre visible (antes solo aparecía al pasar el cursor, pero se podía tocar sin verlo). Aplica a todas las tarjetas de producto, también en el catálogo.
 

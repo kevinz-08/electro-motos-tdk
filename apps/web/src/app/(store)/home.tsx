@@ -3,8 +3,8 @@
  *
  * Secciones (de arriba a abajo):
  *   1. HERO — Carrusel full-screen con CTA principal + explorar
- *   2. PRODUCTOS DESTACADOS — 4 productos in-stock (2 × 2 en móvil)
- *   3. TRUST BAR — Sellos de confianza con iconos SVG
+ *   2. TRUST BAR — Sellos de confianza con iconos SVG (franja delgada en móvil)
+ *   3. PRODUCTOS DESTACADOS — 4 productos in-stock (2 × 2 en móvil)
  *   4. CATEGORÍAS — Grid horizontal de categorías con imágenes
  *   5. KITS PARA MOTOS — hasta 4 kits: carrusel en móvil, filas en escritorio (se administran en /admin/kits)
  *   6. MARCAS — 8 logos de marcas aliadas, cada uno enlaza al buscador
@@ -70,7 +70,10 @@ export default async function HomePage() {
       {/* 1. Hero carrusel con CTA — banners administrables desde /admin/banners */}
       <HeroBannerCarousel banners={banners} />
 
-      {/* 2. Productos destacados — primera sección bajo el hero */}
+      {/* 2. Sellos de confianza — franja delgada pegada al hero (README §33) */}
+      <TrustBadges />
+
+      {/* 3. Productos destacados — primera sección de contenido */}
       {featuredProducts.length > 0 && (
         <section className="py-12 md:py-20 px-4 bg-white border-b border-gray-100">
           <div className="max-w-6xl mx-auto">
@@ -109,9 +112,6 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-
-      {/* 3. Trust badges (iconos SVG) */}
-      <TrustBadges />
 
       {/* 4. Categorías */}
       {categories.length > 0 && <CategoryGrid categories={categories} />}

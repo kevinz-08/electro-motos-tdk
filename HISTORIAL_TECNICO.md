@@ -7114,3 +7114,13 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `home.tsx`, `HomeIntro.tsx`, `README.md` (sección 33).
 
 *Última actualización: 2026-12-03*
+
+## 107. Sellos de confianza delgados y pegados al hero
+
+**Contexto:** la franja negra ocupaba mucho en móvil (2 × 2) y cortaba el paso de destacados a categorías.
+
+**Cambios:** `TrustBadges` va justo debajo del hero, antes de los destacados. En móvil es una sola fila de 4 columnas con icono y texto corto; el envío gratis conserva el monto mínimo. En escritorio el diseño no cambia, solo la posición.
+
+**Archivos modificados:** `TrustBadges.tsx`, `home.tsx`, `README.md` (sección 33).
+
+*Última actualización: 2026-12-03*

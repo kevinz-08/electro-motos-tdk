@@ -7076,3 +7076,21 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `apps/web/src/app/(store)/home.tsx`, `VerifiedSellerBadges.tsx` (comentario), `README.md`.
 
 *Última actualización: 2026-11-24*
+
+## 104. Home en móvil: categorías grandes y carruseles automáticos
+
+**Contexto:** en el celular las categorías se veían pequeñas y los destacados y kits, apilados y grandes, alargaban la home.
+
+**Cambios (solo < 768 px; escritorio igual):**
+- Categorías: tarjetas al 60 % del ancho (máx. 240 px), con marco de imagen blanco.
+- Productos destacados: una fila deslizable al 40 % del ancho; 8 productos en móvil, 4 en escritorio.
+- Kits: fila deslizable al 72 % del ancho, sin descripción.
+- Nuevo `AutoScrollRow`: avance automático cada 3,5 s con pausa al tocar, fuera de pantalla y con "reducir movimiento".
+- Menos margen vertical en las tres secciones.
+- `ProductCard`: botón de carrito visible (36 px) en pantallas táctiles; antes era invisible pero se podía tocar.
+
+**Detalle a recordar:** en `FeaturedProducts` la `key` de cada hueco es la posición. Con la key por producto, el scroll-snap seguía a la tarjeta al barajar y la fila arrancaba desplazada.
+
+**Archivos creados:** `apps/web/src/components/store/AutoScrollRow.tsx`. **Modificados:** `home.tsx`, `CategoryGrid.tsx`, `FeaturedProducts.tsx`, `KitFeatureRow.tsx`, `ProductCard.tsx`, `README.md` (sección 33).
+
+*Última actualización: 2026-12-03*

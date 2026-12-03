@@ -8,7 +8,8 @@
  *   - Al hacer hover: si el producto tiene ≥2 imágenes, hace crossfade
  *     a la segunda imagen (transición CSS pura, sin estado).
  *     Si solo hay una imagen, aplica scale-105 como antes.
- *   - Botón circular de carrito aparece en la esquina inferior derecha al hover.
+ *   - Botón circular de carrito aparece en la esquina inferior derecha al hover
+ *     (en pantallas táctiles está siempre visible).
  *   - Debajo de la imagen: nombre → precio. Sin elementos extra.
  *
  * Badges:
@@ -75,7 +76,7 @@ function CartHoverButton({ product }: { product: Product }) {
     <button
       onClick={handleClick}
       aria-label={added ? 'Producto añadido' : `Agregar ${product.name} al carrito`}
-      className={`absolute bottom-3 right-3 z-10 w-10 h-10 rounded-full shadow-lg flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 active:scale-90 transition-all duration-200 ${added ? 'bg-sky-500 text-white scale-110' : 'bg-white text-gray-800 hover:bg-sky-400 hover:text-white'}`}
+      className={`absolute bottom-3 right-3 z-10 w-10 h-10 rounded-full shadow-lg flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 pointer-coarse:opacity-100 pointer-coarse:translate-y-0 pointer-coarse:w-9 pointer-coarse:h-9 pointer-coarse:bottom-2 pointer-coarse:right-2 active:scale-90 transition-all duration-200 ${added ? 'bg-sky-500 text-white scale-110' : 'bg-white text-gray-800 hover:bg-sky-400 hover:text-white'}`}
     >
       {added ? (
         /* Chulito con animación de "dibujado" */

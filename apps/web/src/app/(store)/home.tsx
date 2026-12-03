@@ -3,16 +3,16 @@
  *
  * Secciones (de arriba a abajo):
  *   1. HERO — Carrusel full-screen con CTA principal + explorar
- *   1b. INTRO — el <h1> de la página (marca + qué vende), debajo del hero
- *   2. TRUST BAR — Sellos de confianza con iconos SVG
- *   3. CATEGORÍAS — Grid horizontal de categorías con imágenes
- *   3b. PRODUCTOS DESTACADOS — 4 productos in-stock más recientes
- *   3c. KITS PARA MOTOS — hasta 4 kits visibles: carrusel en móvil, filas en escritorio (se administran en /admin/kits)
- *   4. MARCAS — 8 logos de marcas aliadas, cada uno enlaza al buscador
- *   5. VENDEDOR VERIFICADO — sellos de Mercado Libre y Addi
- *   5. SOCIAL PROOF — Reseñas reales de ProductReview (no se pinta si no hay ninguna)
- *   6. FAQ — Acordeón de preguntas frecuentes
- *   7. CTA FINAL — Sección combinada de contacto directo
+ *   2. PRODUCTOS DESTACADOS — 4 productos in-stock (2 × 2 en móvil)
+ *   2b. INTRO — el <h1> de la página (marca + qué vende)
+ *   3. TRUST BAR — Sellos de confianza con iconos SVG
+ *   4. CATEGORÍAS — Grid horizontal de categorías con imágenes
+ *   5. KITS PARA MOTOS — hasta 4 kits: carrusel en móvil, filas en escritorio (se administran en /admin/kits)
+ *   6. MARCAS — 8 logos de marcas aliadas, cada uno enlaza al buscador
+ *   7. VENDEDOR VERIFICADO — sellos de Mercado Libre y Addi
+ *   8. SOCIAL PROOF — Reseñas reales de ProductReview (no se pinta si no hay ninguna)
+ *   9. FAQ — Acordeón de preguntas frecuentes
+ *   10. CTA FINAL — Sección combinada de contacto directo
  */
 import Link from 'next/link'
 import { AutoScrollRow } from '@/components/store/AutoScrollRow'
@@ -70,18 +70,9 @@ export default async function HomePage() {
       {/* 1. Hero carrusel con CTA — banners administrables desde /admin/banners */}
       <HeroBannerCarousel banners={banners} />
 
-      {/* 1b. <h1> de la home — debajo del hero para no competir por el LCP (README §26.12) */}
-      <HomeIntro />
-
-      {/* 2. Trust badges (iconos SVG) */}
-      <TrustBadges />
-
-      {/* 3. Categorías */}
-      {categories.length > 0 && <CategoryGrid categories={categories} />}
-
-      {/* 3b. Productos destacados */}
+      {/* 2. Productos destacados — primera sección bajo el hero */}
       {featuredProducts.length > 0 && (
-        <section className="py-12 md:py-20 px-4 bg-white border-t border-gray-100">
+        <section className="py-12 md:py-20 px-4 bg-white border-b border-gray-100">
           <div className="max-w-6xl mx-auto">
             <div className="flex items-end justify-between mb-6 md:mb-10">
               <div>
@@ -102,7 +93,7 @@ export default async function HomePage() {
                 </svg>
               </Link>
             </div>
-            {/* El servidor cachea 12 candidatos y el navegador los baraja (README §27 y §33). */}
+            {/* El servidor cachea 12 candidatos y el navegador baraja 4 (README §27 y §33). */}
             <FeaturedProducts products={featuredProducts} />
             <div className="mt-6 text-center sm:hidden">
               <Link
@@ -119,7 +110,16 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 3c. Kits para motos — hasta 4; carrusel en móvil, filas en escritorio; sin kits visibles no se pinta */}
+      {/* 2b. <h1> de la home — debajo del hero para no competir por el LCP (README §26.12) */}
+      <HomeIntro />
+
+      {/* 3. Trust badges (iconos SVG) */}
+      <TrustBadges />
+
+      {/* 4. Categorías */}
+      {categories.length > 0 && <CategoryGrid categories={categories} />}
+
+      {/* 5. Kits para motos — hasta 4; carrusel en móvil, filas en escritorio; sin kits visibles no se pinta */}
       {homeKits.length > 0 && (
         <section className="py-12 md:py-20 px-4 bg-gray-50 border-t border-gray-100">
           <div className="max-w-6xl mx-auto">
@@ -164,23 +164,23 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 4. Marcas aliadas — logos que enlazan al buscador del catálogo (README §30) */}
+      {/* 6. Marcas aliadas — logos que enlazan al buscador del catálogo (README §30) */}
       <BrandsShowcase />
 
-      {/* 5. Vendedor verificado en Mercado Libre y Addi (README §31) */}
+      {/* 7. Vendedor verificado en Mercado Libre y Addi (README §31) */}
       <VerifiedSellerBadges variant="banner" />
 
-      {/* 6. Social proof (testimonios + stats) */}
+      {/* 8. Social proof (testimonios + stats) */}
       <SocialProof />
 
       {/*
-        7. FAQ — el acordeón visible y su FAQPage salen del mismo array
+        9. FAQ — el acordeón visible y su FAQPage salen del mismo array
         (`faqItems`), así que el marcado no puede contradecir lo que se ve.
       */}
       <JsonLd data={faqPageJsonLd(faqItems)} />
       <FAQ items={faqItems} />
 
-      {/* 8. CTA final combinado */}
+      {/* 10. CTA final combinado */}
       <CtaMidSection />
     </>
   )

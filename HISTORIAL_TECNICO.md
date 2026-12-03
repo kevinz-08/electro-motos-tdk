@@ -7094,3 +7094,11 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos creados:** `apps/web/src/components/store/AutoScrollRow.tsx`. **Modificados:** `home.tsx`, `CategoryGrid.tsx`, `FeaturedProducts.tsx`, `KitFeatureRow.tsx`, `ProductCard.tsx`, `README.md` (sección 33).
 
 *Última actualización: 2026-12-03*
+
+## 105. Destacados como primera sección y en cuadrícula de 2 × 2
+
+**Cambios:** en `home.tsx`, "Productos destacados" pasa a ir justo debajo del hero, en móvil y escritorio (antes del `<h1>` de `HomeIntro` y de los sellos). En móvil deja de ser un carrusel (§104) y se muestra como cuadrícula de 2 × 2 con 4 productos; en escritorio siguen 4 en fila. `AutoScrollRow` queda solo para los kits.
+
+**Archivos modificados:** `home.tsx`, `FeaturedProducts.tsx`, `README.md` (secciones 30, 32 y 33).
+
+*Última actualización: 2026-12-03*

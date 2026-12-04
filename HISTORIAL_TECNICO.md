@@ -7164,3 +7164,11 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `StickyBuyBar.tsx`, `WhatsAppButton.tsx`, `ProductImageGallery.tsx`, `README.md` (secciones 26.6 y 34).
 
 *Última actualización: 2026-12-03*
+
+## 112. Aviso "no confirmado para tu moto" en una línea
+
+**Cambios:** `CompatibilityBadge` deja de envolver el texto bajo el icono; en móvil dice "No confirmado · confírmalo por WhatsApp" y desde 640 px mantiene el nombre de la moto.
+
+**Archivos modificados:** `CompatibilityBadge.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*

@@ -76,13 +76,14 @@ export function CompatibilityBadge({
 
   return (
     <span
-      className={`inline-flex flex-wrap items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs text-amber-800 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs text-amber-800 ${className}`}
     >
       <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
       </svg>
       <span>
-        No confirmado para tu {moto.label} —{' '}
+        {/* En móvil el nombre de la moto no cabe en una línea (ya está en la barra superior). */}
+        No confirmado<span className="hidden sm:inline"> para tu {moto.label}</span> ·{' '}
         <a
           href={WHATSAPP_URL(
             `Hola H2R, ¿${productName} (SKU ${productSku}) le sirve a mi ${moto.label}?`,

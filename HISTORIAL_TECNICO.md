@@ -7124,3 +7124,51 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `TrustBadges.tsx`, `home.tsx`, `README.md` (sección 33).
 
 *Última actualización: 2026-12-03*
+
+## 108. Ficha de producto en móvil: barra de moto compacta y migas en una línea
+
+**Contexto:** en móvil la barra de moto llegaba a tres líneas, quedaba un hueco grande antes de las migas y estas saltaban a un segundo renglón.
+
+**Cambios:** texto nuevo "Selecciona tu moto y visualiza la disponibilidad" (móvil y escritorio); botón del selector compacto en móvil (sin "cambiar", con flecha); menos espacio sobre las migas en móvil; prop `singleLine` en `Breadcrumbs`, usada solo en la ficha.
+
+**Archivos modificados:** `MotorcycleSelectorBar.tsx`, `MotorcycleSelector.tsx`, `Breadcrumbs.tsx`, `producto/[slug]/page.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*
+
+## 109. Galería de la ficha: deslizar para cambiar de imagen
+
+**Contexto:** en móvil la imagen principal solo cambiaba con las flechas o las miniaturas.
+
+**Cambios:** swipe horizontal en `ProductImageGallery` (mismo criterio que el banner de la home: más de 40 px y más horizontal que vertical; con dos dedos no cuenta).
+
+**Archivos modificados:** `ProductImageGallery.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*
+
+## 110. Ficha de producto: botón para compartir
+
+**Contexto:** no había forma de compartir un producto desde la ficha.
+
+**Cambios:** icono en la esquina superior derecha de la imagen (también en escritorio) con menú: WhatsApp, Facebook, X, Telegram, "Copiar vínculo" y "Más opciones" si el navegador tiene hoja nativa. El vínculo va sin parámetros de la URL. Los productos sin fotos no muestran el botón.
+
+**Archivos:** `ShareProductButton.tsx` (nuevo), `ProductImageGallery.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*
+
+## 111. Ficha en móvil: mini card de compra siempre a la vista y miniaturas más pequeñas
+
+**Contexto:** al abrir la ficha en el celular no se veían ni el precio ni el botón de compra sin bajar.
+
+**Cambios:** `StickyBuyBar` pasa a ser una mini card (foto, nombre, precio con precio anterior, botón a todo el ancho) visible desde la carga; solo se oculta con el botón real completo en pantalla (descontando el navbar). WhatsApp sube con la variable `--buy-bar-height` y el `body` reserva el alto de la barra. Miniaturas de 64 px en móvil.
+
+**Archivos modificados:** `StickyBuyBar.tsx`, `WhatsAppButton.tsx`, `ProductImageGallery.tsx`, `README.md` (secciones 26.6 y 34).
+
+*Última actualización: 2026-12-03*
+
+## 112. Aviso "no confirmado para tu moto" en una línea
+
+**Cambios:** `CompatibilityBadge` deja de envolver el texto bajo el icono; en móvil dice "No confirmado · confírmalo por WhatsApp" y desde 640 px mantiene el nombre de la moto.
+
+**Archivos modificados:** `CompatibilityBadge.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*

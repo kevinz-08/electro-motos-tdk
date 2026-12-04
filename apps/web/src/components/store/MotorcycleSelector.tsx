@@ -91,7 +91,7 @@ export function MotorcycleSelector({ brands, models, variant = 'header' }: Props
   const label = current ? current.label : '¿Qué moto tienes?'
 
   return (
-    <div className={variant === 'header' ? 'relative' : 'relative w-full'}>
+    <div className={variant === 'header' ? 'relative shrink-0' : 'relative w-full'}>
       <button
         type="button"
         onClick={() => {
@@ -107,17 +107,33 @@ export function MotorcycleSelector({ brands, models, variant = 'header' }: Props
         aria-haspopup="dialog"
         className={
           variant === 'header'
-            ? 'inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs text-white/80 hover:border-white/40 hover:text-white transition-colors'
+            ? 'inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/20 px-2.5 py-1 text-[11px] text-white/80 hover:border-white/40 hover:text-white transition-colors sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs'
             : 'inline-flex w-full items-center justify-between gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700 hover:border-sky-300 transition-colors'
         }
       >
-        <span className="flex items-center gap-1.5">
-          <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <span className="flex items-center gap-1 sm:gap-1.5">
+          <svg className="w-3 h-3 shrink-0 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M5 17a2 2 0 100-4 2 2 0 000 4zm14 0a2 2 0 100-4 2 2 0 000 4zM7 15h6l3-6h3M6 9h5" />
           </svg>
-          {label}
+          <span className={variant === 'header' ? 'max-w-32 truncate sm:max-w-none' : undefined}>
+            {label}
+          </span>
         </span>
-        {current && <span className="text-[10px] uppercase tracking-wide opacity-60">cambiar</span>}
+        {current && (
+          <>
+            {/* En el header móvil "cambiar" no cabe: una flecha indica que se puede abrir. */}
+            <span
+              className={`text-[10px] uppercase tracking-wide opacity-60${variant === 'header' ? ' sr-only sm:not-sr-only' : ''}`}
+            >
+              cambiar
+            </span>
+            {variant === 'header' && (
+              <svg className="w-3 h-3 shrink-0 opacity-60 sm:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
+              </svg>
+            )}
+          </>
+        )}
       </button>
 
       {open && (

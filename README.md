@@ -2045,7 +2045,7 @@ Detalle en `docs/seo/04-conversion.md`. **Sin migraciones de base de datos** en 
   a ser un Server Component delgado que lee el umbral y renderiza `CartView`. **Pendiente H-14:**
   confirmar que $500.000 sigue vigente; FAQ, footer, `TrustBadges` y las páginas legales aún lo llevan
   escrito a mano.
-- **Ficha de producto:** `StickyBuyBar` (barra fija móvil, aparece al pasar el bloque de compra),
+- **Ficha de producto:** `StickyBuyBar` (barra fija móvil, visible siempre que el bloque de compra no está en pantalla; ver §34),
   `ProductShippingEstimate` (cotizador real de Vendelo por ciudad, comparte la ciudad del carrito),
   `ConfirmCompatibilityButton` (WhatsApp con producto, SKU y moto seleccionada) y `ProductTrustBlock`
   (medios de pago, garantía, razón social y NIT desde la misma constante del JSON-LD). `ProductTrustBlock`
@@ -2332,3 +2332,16 @@ Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
 - **Botón de carrito (`ProductCard`):** en pantallas táctiles está siempre visible (antes solo aparecía al pasar el cursor, pero se podía tocar sin verlo). Aplica a todas las tarjetas de producto, también en el catálogo.
 
 > Al meter elementos en una fila deslizable, cada ítem debe ser `relative`: sin eso, el `sr-only` de `PriceTag` ensancha toda la página en móvil (`apps/web/e2e/mobile-overflow.spec.ts`).
+
+---
+
+## 34. Ficha de producto en móvil: barra de moto y migas
+
+- **Barra "¿Qué moto tienes?" (`MotorcycleSelectorBar`):** el texto es "Selecciona tu moto y visualiza la disponibilidad" (móvil y escritorio). Por debajo de 640 px el botón es compacto: una sola línea, sin la palabra "cambiar" (queda una flecha) y los nombres largos se cortan con "…".
+- **Espacio superior de la ficha:** en móvil las migas van casi pegadas a la barra negra; desde 768 px no cambia.
+- **Migas en una línea (`Breadcrumbs singleLine`):** en la ficha no saltan de renglón; el nombre del producto se corta con "…". El JSON-LD `BreadcrumbList` conserva el nombre completo. Las demás páginas siguen igual.
+- **Deslizar entre imágenes (`ProductImageGallery`):** en pantallas táctiles, deslizar la imagen principal a la izquierda pasa a la siguiente y a la derecha a la anterior (da la vuelta al llegar al final). Solo cuenta un gesto horizontal de un dedo de más de 40 px: el scroll vertical y el zoom con dos dedos siguen funcionando.
+- **Compartir (`ShareProductButton`):** icono en la esquina superior derecha de la imagen (móvil y escritorio). Abre un menú con WhatsApp, Facebook, X, Telegram, "Copiar vínculo" y, si el navegador lo permite, "Más opciones" (hoja nativa de compartir). El vínculo es el de la ficha sin parámetros de la URL.
+- **Mini card de compra (`StickyBuyBar`, solo móvil):** barra inferior con foto, nombre, precio (y precio anterior si hay) y "Agregar al carrito". Se ve desde que carga la ficha, se oculta mientras el botón real está completo en pantalla y vuelve al seguir bajando o subiendo, así siempre hay un botón de compra a la vista. El botón de WhatsApp sube para no taparla (variable CSS `--buy-bar-height`). No aparece con el producto agotado.
+- **Miniaturas:** 64 px en móvil y 80 px desde 768 px.
+- **Aviso "no confirmado" (`CompatibilityBadge`):** en una sola línea. Por debajo de 640 px dice "No confirmado · confírmalo por WhatsApp", sin el nombre de la moto; desde 640 px conserva el texto completo.

@@ -20,23 +20,39 @@ export interface BreadcrumbItem {
   href?: string
 }
 
-export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
+interface Props {
+  items: BreadcrumbItem[]
+  /** Todo en un renglón: el elemento actual se corta con "…" si no cabe. */
+  singleLine?: boolean
+}
+
+export function Breadcrumbs({ items, singleLine = false }: Props) {
   if (items.length === 0) return null
 
   return (
     <>
       <JsonLd data={breadcrumbJsonLd(items)} />
       <nav aria-label="Ruta de navegación">
-        <ol className="flex flex-wrap items-center gap-1.5 text-xs text-gray-400">
+        <ol
+          className={`flex items-center gap-1.5 text-xs text-gray-400 ${singleLine ? 'whitespace-nowrap' : 'flex-wrap'}`}
+        >
           {items.map((item, index) => (
-            <li key={`${item.label}-${index}`} className="flex items-center gap-1.5">
+            <li
+              key={`${item.label}-${index}`}
+              className={`flex items-center gap-1.5${
+                singleLine ? (item.href ? ' min-w-0' : ' min-w-16 flex-1') : ''
+              }`}
+            >
               {index > 0 && <span aria-hidden="true">/</span>}
               {item.href ? (
-                <Link href={item.href} className="hover:text-gray-600 transition-colors">
+                <Link
+                  href={item.href}
+                  className={`hover:text-gray-600 transition-colors${singleLine ? ' truncate' : ''}`}
+                >
                   {item.label}
                 </Link>
               ) : (
-                <span className="text-gray-600" aria-current="page">
+                <span className={`text-gray-600${singleLine ? ' truncate' : ''}`} aria-current="page">
                   {item.label}
                 </span>
               )}

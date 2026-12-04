@@ -214,10 +214,10 @@ export default async function ProductPage({ params }: PageProps) {
       name="view_item"
       params={{ currency: 'COP', value: toPesos(product.price), items: [toGaItem(product)] }}
     />
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-10 md:pt-10">
       {/* Migas visibles + BreadcrumbList, generados del mismo array (Fase 3) */}
-      <div className="mb-6">
-        <Breadcrumbs items={breadcrumbs} />
+      <div className="mb-3 md:mb-6">
+        <Breadcrumbs items={breadcrumbs} singleLine />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">

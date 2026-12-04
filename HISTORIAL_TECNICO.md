@@ -7124,3 +7124,13 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `TrustBadges.tsx`, `home.tsx`, `README.md` (sección 33).
 
 *Última actualización: 2026-12-03*
+
+## 108. Ficha de producto en móvil: barra de moto compacta y migas en una línea
+
+**Contexto:** en móvil la barra de moto llegaba a tres líneas, quedaba un hueco grande antes de las migas y estas saltaban a un segundo renglón.
+
+**Cambios:** texto nuevo "Selecciona tu moto y visualiza la disponibilidad" (móvil y escritorio); botón del selector compacto en móvil (sin "cambiar", con flecha); menos espacio sobre las migas en móvil; prop `singleLine` en `Breadcrumbs`, usada solo en la ficha.
+
+**Archivos modificados:** `MotorcycleSelectorBar.tsx`, `MotorcycleSelector.tsx`, `Breadcrumbs.tsx`, `producto/[slug]/page.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*

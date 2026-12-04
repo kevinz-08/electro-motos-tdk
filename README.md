@@ -2332,3 +2332,11 @@ Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
 - **Botón de carrito (`ProductCard`):** en pantallas táctiles está siempre visible (antes solo aparecía al pasar el cursor, pero se podía tocar sin verlo). Aplica a todas las tarjetas de producto, también en el catálogo.
 
 > Al meter elementos en una fila deslizable, cada ítem debe ser `relative`: sin eso, el `sr-only` de `PriceTag` ensancha toda la página en móvil (`apps/web/e2e/mobile-overflow.spec.ts`).
+
+---
+
+## 34. Ficha de producto en móvil: barra de moto y migas
+
+- **Barra "¿Qué moto tienes?" (`MotorcycleSelectorBar`):** el texto es "Selecciona tu moto y visualiza la disponibilidad" (móvil y escritorio). Por debajo de 640 px el botón es compacto: una sola línea, sin la palabra "cambiar" (queda una flecha) y los nombres largos se cortan con "…".
+- **Espacio superior de la ficha:** en móvil las migas van casi pegadas a la barra negra; desde 768 px no cambia.
+- **Migas en una línea (`Breadcrumbs singleLine`):** en la ficha no saltan de renglón; el nombre del producto se corta con "…". El JSON-LD `BreadcrumbList` conserva el nombre completo. Las demás páginas siguen igual.

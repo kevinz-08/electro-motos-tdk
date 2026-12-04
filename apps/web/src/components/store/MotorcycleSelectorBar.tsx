@@ -35,8 +35,8 @@ export async function MotorcycleSelectorBar() {
   return (
     <div className="border-b border-white/10 bg-black/95">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
-        <p className="text-xs text-white/50">
-          Dinos tu moto y te marcamos qué repuestos le sirven.
+        <p className="min-w-0 text-[11px] leading-tight text-white/50 sm:text-xs">
+          Selecciona tu moto y visualiza la disponibilidad
         </p>
         <MotorcycleSelector brands={brands} models={models} />
       </div>

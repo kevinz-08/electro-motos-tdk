@@ -7144,3 +7144,13 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `ProductImageGallery.tsx`, `README.md` (sección 34).
 
 *Última actualización: 2026-12-03*
+
+## 110. Ficha de producto: botón para compartir
+
+**Contexto:** no había forma de compartir un producto desde la ficha.
+
+**Cambios:** icono en la esquina superior derecha de la imagen (también en escritorio) con menú: WhatsApp, Facebook, X, Telegram, "Copiar vínculo" y "Más opciones" si el navegador tiene hoja nativa. El vínculo va sin parámetros de la URL. Los productos sin fotos no muestran el botón.
+
+**Archivos:** `ShareProductButton.tsx` (nuevo), `ProductImageGallery.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*

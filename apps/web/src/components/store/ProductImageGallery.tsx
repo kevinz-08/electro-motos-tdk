@@ -7,15 +7,19 @@
  *   - Muestra hasta 4 imágenes del producto.
  *   - Imagen principal grande con fade-in al cambiar.
  *   - Botones ← → sobre la imagen principal para navegar (visible si hay >1 imagen).
+ *   - En táctil, deslizar la imagen principal a los lados cambia de foto.
  *   - Fila de miniaturas debajo; la activa tiene borde azul claro.
  *   - Si el producto no tiene imágenes muestra un placeholder SVG.
  *
  * Se usa en /producto/[slug]/page.tsx (Server Component) pasando
  * las URLs de imágenes como prop string[].
  */
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import Image from 'next/image'
 import { cloudinaryUrl, IMAGE_BLUR_PLACEHOLDER } from '@/lib/cloudinary'
+
+/** Desplazamiento horizontal mínimo para que un gesto cambie de imagen. */
+const SWIPE_THRESHOLD_PX = 40
 
 interface Props {
   images: string[]
@@ -43,6 +47,28 @@ export function ProductImageGallery({ images, productName }: Props) {
     goTo((current + 1) % imgs.length)
   }, [current, imgs.length, goTo])
 
+  // ── Swipe táctil ──────────────────────────────────────────────────────────
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0]
+    // Con dos dedos es un zoom, no un swipe.
+    touchStart.current = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+  }
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current
+    touchStart.current = null
+    const t = e.changedTouches[0]
+    if (!start || !t || imgs.length < 2) return
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    // Solo cuenta si el gesto es claramente horizontal: evita robar el scroll vertical.
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return
+    if (dx < 0) next()
+    else prev()
+  }
+
   // ── Sin imágenes ──────────────────────────────────────────────────────────
   if (imgs.length === 0) {
     return (
@@ -61,7 +87,12 @@ export function ProductImageGallery({ images, productName }: Props) {
     <div className="flex flex-col gap-3">
 
       {/* ── Imagen principal ─────────────────────────────────────────── */}
-      <div className="relative aspect-square bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden">
+      <div
+        className="relative aspect-square bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden touch-pan-y touch-pinch-zoom"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={() => { touchStart.current = null }}
+      >
 
         {/* Imagen con fade-in SOLO al cambiar (fadeKey > 0). La primera pintura va sin
             animación: una imagen que arranca en opacidad 0 no cuenta como candidata a

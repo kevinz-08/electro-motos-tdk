@@ -7134,3 +7134,13 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos modificados:** `MotorcycleSelectorBar.tsx`, `MotorcycleSelector.tsx`, `Breadcrumbs.tsx`, `producto/[slug]/page.tsx`, `README.md` (sección 34).
 
 *Última actualización: 2026-12-03*
+
+## 109. Galería de la ficha: deslizar para cambiar de imagen
+
+**Contexto:** en móvil la imagen principal solo cambiaba con las flechas o las miniaturas.
+
+**Cambios:** swipe horizontal en `ProductImageGallery` (mismo criterio que el banner de la home: más de 40 px y más horizontal que vertical; con dos dedos no cuenta).
+
+**Archivos modificados:** `ProductImageGallery.tsx`, `README.md` (sección 34).
+
+*Última actualización: 2026-12-03*

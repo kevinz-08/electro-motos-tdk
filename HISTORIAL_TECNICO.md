@@ -7154,3 +7154,13 @@ lo consume para búsqueda de usuario, moverlo al mismo motor.
 **Archivos:** `ShareProductButton.tsx` (nuevo), `ProductImageGallery.tsx`, `README.md` (sección 34).
 
 *Última actualización: 2026-12-03*
+
+## 111. Ficha en móvil: mini card de compra siempre a la vista y miniaturas más pequeñas
+
+**Contexto:** al abrir la ficha en el celular no se veían ni el precio ni el botón de compra sin bajar.
+
+**Cambios:** `StickyBuyBar` pasa a ser una mini card (foto, nombre, precio con precio anterior, botón a todo el ancho) visible desde la carga; solo se oculta con el botón real completo en pantalla (descontando el navbar). WhatsApp sube con la variable `--buy-bar-height` y el `body` reserva el alto de la barra. Miniaturas de 64 px en móvil.
+
+**Archivos modificados:** `StickyBuyBar.tsx`, `WhatsAppButton.tsx`, `ProductImageGallery.tsx`, `README.md` (secciones 26.6 y 34).
+
+*Última actualización: 2026-12-03*

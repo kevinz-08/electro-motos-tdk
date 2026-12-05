@@ -4,6 +4,18 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 221. Cloudinary: reseñas, kits y combos se guardan ya redimensionados
+
+**Qué se pidió:** no sobresaturar Cloudinary con las fotos de reseñas, kits y combos.
+- **Antes:** se guardaba el original (hasta 5 MB); el redimensionado solo se aplicaba en la URL de entrega.
+- `CloudinaryService.uploadImage(..., { storeResized })`: transformación al subir `{ width, crop: 'limit', quality: 'auto:good' }`.
+  Activada en `uploadReviewImage` (1000 px) y `uploadKitImage` (1600/1080 px; kits y combos comparten esta subida).
+  Productos, hero, pop-up y revisores sin cambios.
+- **Verificado** con Cloudinary real (carpeta temporal, imágenes borradas después): 2400×1600 / 250 KB → 1000×667 / 76 KB.
+- **Tests:** `CloudinaryService.test.ts` (qué subidas llevan la transformación y cuáles no). API: 296 tests en verde.
+
+---
+
 ## 220. Admin de reseñas: modal de confirmación al borrar
 
 **Qué se pidió:** al borrar una reseña, un modal que pregunte si se está seguro.

@@ -2449,3 +2449,19 @@ Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lectura
 ### 35.5 Sin zoom al escribir en iPhone
 
 Safari en iOS hace zoom al tocar un campo con letra de menos de 16 px y lo deja ampliado al salir. En `globals.css`, una regla dentro de `@supports (-webkit-touch-callout: none)` (solo iOS) fija 16 px en `input` de texto, `select` y `textarea` de toda la tienda y el admin (reseñas, checkout, búsqueda, etc.). En Android y escritorio no cambia nada. No se usa `maximum-scale` en el viewport: el zoom con los dedos sigue funcionando.
+
+### 35.6 Cloudinary: fotos de reseñas, kits y combos guardadas ya redimensionadas
+
+Para no saturar el almacenamiento de Cloudinary, estas subidas usan una **transformación al subir** (`storeResized` en `CloudinaryService.uploadImage`): Cloudinary guarda la imagen ya limitada en ancho y con `quality: auto:good`, en vez del original.
+
+| Subida | Ancho máximo guardado |
+|---|---|
+| Foto de reseña (`uploadReviewImage`) | 1000 px |
+| Imagen de kit o combo, desktop (`uploadKitImage`) | 1600 px |
+| Imagen de kit o combo, mobile (`uploadKitImage`) | 1080 px |
+
+- Verificado contra Cloudinary real: una imagen de 2400 × 1600 (250 KB) quedó en 1000 × 667 (76 KB). Una foto de celular de 3–5 MB queda en unos cientos de KB.
+- Nunca se muestran más grandes que ese ancho, así que no se pierde calidad visible. **El original no se conserva.**
+- Productos, banners del hero, pop-up promocional y fotos de revisores siguen guardando el original (sin cambios).
+- Las imágenes ya subidas antes de este cambio no se tocan.
+- Borrado: una reseña borrada desde el admin borra su foto; una subida que no termina en reseña guardada se borra al instante; reemplazar o borrar la imagen de un kit/combo borra la anterior. Si Cloudinary falla al borrar, la foto queda huérfana (no se reintenta).

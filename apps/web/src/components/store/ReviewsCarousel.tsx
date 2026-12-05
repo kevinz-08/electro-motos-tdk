@@ -6,7 +6,6 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Motorbike } from 'lucide-react'
 import { StarRating } from '@/components/store/ProductTrustSignals'
 
 export interface CarouselReview {
@@ -15,8 +14,6 @@ export interface CarouselReview {
   comment: string
   authorName: string
   createdAt: string
-  /** "Le sirvió a una Suzuki DR150 · Cali" — null si no declaró moto. */
-  installedLine: string | null
   product: { name: string; slug: string }
 }
 
@@ -27,17 +24,11 @@ function ReviewCard({ review }: { review: CarouselReview }) {
       <blockquote className="text-sm text-gray-700 mt-3 leading-relaxed line-clamp-6">
         &ldquo;{review.comment}&rdquo;
       </blockquote>
-      {review.installedLine && (
-        <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-green-700">
-          <Motorbike className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {review.installedLine}
-        </p>
-      )}
       <div className="mt-auto pt-4">
         <div className="pt-3 border-t border-gray-100">
           <p className="font-semibold text-sm text-gray-900">{review.authorName}</p>
           <p className="text-xs text-gray-400">
-            Compra verificada ·{' '}
+            Reseñó{' '}
             <Link href={`/producto/${review.product.slug}`} className="underline hover:text-sky-600 transition-colors">
               {review.product.name}
             </Link>

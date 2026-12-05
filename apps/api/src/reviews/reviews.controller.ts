@@ -1,71 +1,119 @@
 import {
-  Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Query,
+  BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, Ip, Param, Post, Query,
+  UploadedFile, UseInterceptors,
 } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-express'
 import { Throttle } from '@nestjs/throttler'
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { IReviewRepository, SubmitProductReview } from '@h2r/domain'
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger'
+import {
+  DeleteProductReview, IReviewRepository, REVIEW_IMAGE_MAX_BYTES, SubmitProductReview,
+} from '@h2r/domain'
 import { REVIEW_REPOSITORY } from '../infrastructure/injection-tokens'
 import { PrismaService } from '../infrastructure/database/prisma.service'
+import { ReviewImageStorageService } from '../infrastructure/services/ReviewImageStorageService'
+import { StorefrontCacheService } from '../infrastructure/services/StorefrontCacheService'
+import { TurnstileService } from '../infrastructure/services/TurnstileService'
 import { Public } from '../auth/decorators/public.decorator'
 import { Roles } from '../auth/decorators/roles.decorator'
-import { verifyReviewToken } from '../shared/order-access-token'
 import { SubmitReviewDto } from './dto/submit-review.dto'
-import { ModerateReviewDto } from './dto/moderate-review.dto'
 
-/** Reseñas verificadas (README §22.6). */
+/** Mismos valores que CACHE_TAGS.reviews / CACHE_TAGS.home / productTag() de apps/web. */
+const REVIEWS_TAG = 'reviews'
+const HOME_TAG = 'home'
+const productTag = (slug: string) => `product:${slug}`
+
+const ADMIN_PAGE_SIZE = 50
+
+/**
+ * Reseñas abiertas (README §35.4): cualquiera publica desde la ficha (al instante) y el
+ * admin borra las que no sirvan.
+ */
 @ApiTags('reviews')
 @Controller()
 export class ReviewsController {
   constructor(
     @Inject(REVIEW_REPOSITORY) private readonly reviewRepo: IReviewRepository,
     private readonly prisma: PrismaService,
+    private readonly imageStorage: ReviewImageStorageService,
+    private readonly turnstile: TurnstileService,
+    private readonly storefrontCache: StorefrontCacheService,
   ) {}
 
-  /**
-   * Público: el enlace firmado del correo es la prueba de compra (funciona para invitados).
-   * El use case además exige que el pedido esté DELIVERED y que el ítem no tenga reseña.
-   */
   @Post('reviews')
   @Public()
   @HttpCode(201)
-  @Throttle({ default: { ttl: 60_000, limit: 5 } })
-  @ApiOperation({ summary: 'Enviar reseña verificada de un producto comprado' })
-  async submit(@Body() dto: SubmitReviewDto) {
-    if (!verifyReviewToken(dto.orderItemId, dto.token)) {
-      throw new ForbiddenException('El enlace para calificar no es válido')
+  // Endpoint abierto y con subida de archivos: límite estricto por IP.
+  @Throttle({ default: { ttl: 600_000, limit: 3 } })
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Publicar una reseña (multipart; campo opcional "image")' })
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: REVIEW_IMAGE_MAX_BYTES, files: 1 } }))
+  async submit(
+    @Body() dto: SubmitReviewDto,
+    @UploadedFile() image: { buffer: Buffer; size: number } | undefined,
+    @Ip() ip: string,
+  ) {
+    // Campo trampa con contenido = bot. Se responde como si nada para no darle pistas.
+    if (dto.website?.trim()) return { ok: true }
+
+    if (!(await this.turnstile.verify(dto.turnstileToken, ip))) {
+      throw new ForbiddenException('No pudimos verificar que eres una persona. Recarga la página e inténtalo de nuevo.')
     }
-    const result = await new SubmitProductReview(this.reviewRepo).execute({
-      orderItemId: dto.orderItemId,
+
+    const result = await new SubmitProductReview(this.reviewRepo, this.imageStorage).execute({
+      productId: dto.productId,
       rating: dto.rating,
-      recommends: dto.recommends,
+      name: dto.name,
+      email: dto.email,
       comment: dto.comment,
-      installedModelId: dto.installedModelId,
+      image: image ? { data: new Uint8Array(image.buffer), size: image.size } : null,
     })
     if (!result.ok) throw result.error
-    return { id: result.value.id, status: result.value.status }
+
+    await this.storefrontCache.revalidateTags([REVIEWS_TAG, HOME_TAG, productTag(result.value.productSlug)])
+    const { review } = result.value
+    return {
+      id: review.id,
+      rating: review.rating,
+      authorName: review.authorName,
+      comment: review.comment,
+      imageUrl: review.imageUrl,
+      createdAt: review.createdAt,
+    }
   }
 
   @Get('admin/reviews')
   @Roles('ADMIN')
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: '[ADMIN] Listar reseñas por estado' })
-  async list(@Query('status') status?: string) {
-    const where = status && ['PENDING', 'APPROVED', 'REJECTED'].includes(status) ? { status } : {}
-    return this.prisma.client.productReview.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-      include: { product: { select: { name: true, slug: true } } },
-    })
+  @ApiOperation({ summary: '[ADMIN] Listar reseñas (filtros: q = nombre del producto, rating, page)' })
+  async list(@Query('q') q?: string, @Query('rating') rating?: string, @Query('page') page?: string) {
+    const stars = Number(rating)
+    const where = {
+      ...(Number.isInteger(stars) && stars >= 1 && stars <= 5 ? { rating: stars } : {}),
+      ...(q?.trim() ? { product: { name: { contains: q.trim(), mode: 'insensitive' as const } } } : {}),
+    }
+    const current = Math.max(1, Number.parseInt(page ?? '1', 10) || 1)
+    const [items, total] = await Promise.all([
+      this.prisma.client.productReview.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (current - 1) * ADMIN_PAGE_SIZE,
+        take: ADMIN_PAGE_SIZE,
+        include: { product: { select: { name: true, slug: true } } },
+      }),
+      this.prisma.client.productReview.count({ where }),
+    ])
+    return { items, total, page: current, pageSize: ADMIN_PAGE_SIZE }
   }
 
-  @Patch('admin/reviews/:id')
+  @Delete('admin/reviews/:id')
   @Roles('ADMIN')
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: '[ADMIN] Aprobar o rechazar una reseña' })
-  async moderate(@Param('id') id: string, @Body() dto: ModerateReviewDto) {
-    const exists = await this.prisma.client.productReview.findUnique({ where: { id }, select: { id: true } })
-    if (!exists) throw new NotFoundException('Reseña no encontrada')
-    return this.reviewRepo.updateStatus(id, dto.status)
+  @ApiOperation({ summary: '[ADMIN] Borrar una reseña (y su foto)' })
+  async remove(@Param('id') id: string) {
+    if (!id) throw new BadRequestException('Falta el id')
+    const result = await new DeleteProductReview(this.reviewRepo, this.imageStorage).execute(id)
+    if (!result.ok) throw result.error
+    await this.storefrontCache.revalidateTags([REVIEWS_TAG, HOME_TAG, productTag(result.value.productSlug)])
+    return { success: true }
   }
 }

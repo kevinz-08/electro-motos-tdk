@@ -55,7 +55,7 @@ export async function findStoreFacts(): Promise<StoreFacts> {
     }),
     prisma.fitment.count({ where: { verified: true, product: { isActive: true, deletedAt: null } } }),
     prisma.productReview
-      .aggregate({ where: { status: 'APPROVED' }, _count: { _all: true }, _avg: { rating: true } })
+      .aggregate({ _count: { _all: true }, _avg: { rating: true } })
       .catch(() => ({ _count: { _all: 0 }, _avg: { rating: null } })),
     prisma.settings.findMany(),
     prisma.settings.findUnique({ where: { key: 'COD_ENABLED' } }),

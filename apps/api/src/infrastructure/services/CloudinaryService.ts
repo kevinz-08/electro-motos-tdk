@@ -84,6 +84,12 @@ export class CloudinaryService {
     return this.uploadImage(file, 'h2r-online-store/reviewers', slug, { width: 800, crop: 'limit' })
   }
 
+  /** Foto de una reseña abierta (README §35.4). */
+  async uploadReviewImage(file: Buffer, productId: string): Promise<UploadResult> {
+    const safeId = productId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'producto'
+    return this.uploadImage(file, 'h2r-online-store/reviews', safeId, { width: 1000, crop: 'limit' })
+  }
+
   async deleteImage(publicId: string): Promise<void> {
     await cloudinary.uploader.destroy(publicId)
   }

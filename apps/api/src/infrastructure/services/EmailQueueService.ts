@@ -12,7 +12,7 @@ const SAFETY_SWEEP_MS = 60 * 60 * 1000
 const MAX_ATTEMPTS = 3
 const BACKOFF_SECONDS = [5, 30, 120] // por intento fallido
 
-export type EmailKind = 'ORDER_CONFIRMATION' | 'REVIEW_REQUEST'
+export type EmailKind = 'ORDER_CONFIRMATION'
 
 @Injectable()
 export class EmailQueueService implements OnModuleInit, OnModuleDestroy {
@@ -63,7 +63,7 @@ export class EmailQueueService implements OnModuleInit, OnModuleDestroy {
   /**
    * Encola un correo del pedido.
    *   ORDER_CONFIRMATION (default) — pago aprobado / pedido COD confirmado.
-   *   REVIEW_REQUEST               — "Califica tu compra" (ReviewRequestService, README §22.6).
+   * (REVIEW_REQUEST se eliminó con las reseñas verificadas, README §35.4.)
    */
   async enqueue(to: string, orderId: string, kind: EmailKind = 'ORDER_CONFIRMATION'): Promise<void> {
     await this.prisma.client.emailQueue.create({
@@ -101,16 +101,7 @@ export class EmailQueueService implements OnModuleInit, OnModuleDestroy {
           continue
         }
 
-        if (item.kind === 'REVIEW_REQUEST') {
-          await this.emailService.sendReviewRequest(
-            order.id,
-            (order.shippingAddress as { fullName?: string } | null)?.fullName ?? '',
-            order.items.map((i) => ({ orderItemId: i.id, productName: i.product.name })),
-            item.to,
-          )
-        } else {
-          await this.emailService.sendOrderConfirmation(order as unknown as Order, item.to)
-        }
+        await this.emailService.sendOrderConfirmation(order as unknown as Order, item.to)
 
         await this.prisma.client.emailQueue.update({
           where: { id: item.id },

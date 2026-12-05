@@ -4,6 +4,33 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 208. Reseñas abiertas en la ficha (reemplazan las reseñas verificadas)
+
+**Qué se pidió:** reseñas que generen confianza inmediata: cards pequeñas antes de "Productos relacionados", estrellas 1–5,
+nombre, descripción y una foto; cualquiera puede publicar (correo, nombre, descripción, estrellas, una imagen), sin moderación
+previa; el admin borra desde `/admin/resenas`. Las reseñas verificadas se eliminan porque no se usaban y consumían recursos.
+- **Eliminado:** `ReviewRequestService` (proceso periódico), correos `REVIEW_REQUEST` (`EmailQueueService`,
+  `ResendEmailService.sendReviewRequest`), `signReviewToken`/`verifyReviewToken` (API y web), `/resena/[orderItemId]`,
+  `ReviewForm`, `review-motorcycle.ts`, `ReviewModeration`, `moderate-review.dto.ts`, `PATCH /admin/reviews/:id`.
+- **BD:** migración `20261204200000_open_reviews`: recrea `ProductReview` (rating CHECK 1–5, authorName, email, comment,
+  imageUrl/imagePublicId, `@@unique([productId, email])`), quita `Order.reviewRequestedAt`, `OrderItem.review`,
+  `MotorcycleModel.reviews` y borra los `EmailQueue` `REVIEW_REQUEST`. Borra las reseñas anteriores.
+- **Dominio:** `ProductReview` nuevo (constantes de largo, `isValidReviewEmail`, `detectReviewImageType` por firma de bytes,
+  `summarizeReviews` con `distribution` y `recommendPercent` = % de 4–5 estrellas). `IReviewRepository` e `IReviewImageStorage`.
+  Casos de uso `SubmitProductReview` (sube la imagen solo si todo es válido y la borra si no se guarda) y `DeleteProductReview`.
+- **API:** `POST /reviews` (público, multipart `image`, 3/10 min por IP, campo trampa `website`, Turnstile con
+  `TURNSTILE_SECRET_KEY`), `GET /admin/reviews` (filtros y paginación) y `DELETE /admin/reviews/:id`. `PrismaReviewRepository`,
+  `ReviewImageStorageService` (solo borra en `h2r-online-store/reviews/`), `TurnstileService`, `CloudinaryService.uploadReviewImage`.
+  Revalida los tags `reviews`, `home` y `product:<slug>`.
+- **Web:** `ProductReviewsSection` (resumen + barras, `ReviewCards` con visor de foto, `PublicReviewForm`, `TurnstileWidget`)
+  antes de "Productos relacionados". `CACHE_TAGS.reviews`; `getCachedProductReviews` (12 más recientes) y `getCachedStoreReviews`
+  sin estados. Admin `/admin/resenas` con `ReviewAdminList` (búsqueda por producto, filtro por estrellas, paginación, borrar).
+  Textos "Compra verificada"/"Reseñas verificadas" cambiados (ya no son verificadas). `.env.example` con las claves de Turnstile.
+- **Tests:** dominio `ProductReview.test.ts` (472 en total, cobertura 95,8 %), API `reviews.test.ts` (292 en total).
+- **Decisión:** el nombre se publica como "Carlos P." (primer nombre + inicial) por la Ley 1581; el correo nunca se muestra.
+
+---
+
 ## 207. Combos en la tienda y en el admin; descuento visible en carrito y checkout
 
 **Qué se pidió:** página de combos con diseño propio (referencia visual inicial) y la misma funcionalidad de los kits.

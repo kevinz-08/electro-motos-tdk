@@ -1,0 +1,216 @@
+'use client'
+
+/**
+ * Lista de reseñas publicadas del admin (README §35.4). Borrar llama a
+ * `DELETE /admin/reviews/:id` (NestJS), que borra también la foto y revalida la tienda.
+ */
+import Link from 'next/link'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import { ExternalLink, Search, Star, Trash2 } from 'lucide-react'
+import { apiClient } from '@/lib/api-client'
+
+export interface AdminReviewRow {
+  id: string
+  rating: number
+  comment: string
+  authorName: string
+  email: string
+  imageUrl: string | null
+  createdAt: string
+  productName: string
+  productSlug: string
+}
+
+const dateFormat = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+function Stars({ value }: { value: number }) {
+  return (
+    <span className="inline-flex" aria-label={`${value} de 5 estrellas`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} className={`w-3.5 h-3.5 ${n <= value ? 'fill-amber-400 text-amber-400' : 'fill-white/10 text-white/10'}`} aria-hidden="true" />
+      ))}
+    </span>
+  )
+}
+
+function buildHref(filters: { q: string; rating: number | null }, page: number) {
+  const sp = new URLSearchParams()
+  if (filters.q) sp.set('q', filters.q)
+  if (filters.rating) sp.set('rating', String(filters.rating))
+  if (page > 1) sp.set('page', String(page))
+  const qs = sp.toString()
+  return `/admin/resenas${qs ? `?${qs}` : ''}`
+}
+
+export function ReviewAdminList({
+  reviews, total, allCount, page, pageSize, filters,
+}: {
+  reviews: AdminReviewRow[]
+  total: number
+  allCount: number
+  page: number
+  pageSize: number
+  filters: { q: string; rating: number | null }
+}) {
+  const router = useRouter()
+  const { data: session } = useSession()
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [q, setQ] = useState(filters.q)
+  const [zoom, setZoom] = useState<string | null>(null)
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+
+  async function remove(id: string) {
+    setBusyId(id)
+    setError(null)
+    const res = await apiClient(session?.user?.accessToken).delete(`/admin/reviews/${id}`)
+    setBusyId(null)
+    setConfirmId(null)
+    if (!res.ok) {
+      setError(res.error ?? 'No se pudo borrar la reseña')
+      return
+    }
+    router.refresh()
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-white/25 uppercase mb-1">Clientes</p>
+        <h1 className="text-2xl font-bold text-white tracking-tight">Reseñas</h1>
+        <p className="text-white/40 text-sm mt-1">
+          Cualquier persona puede dejar una reseña desde la ficha del producto y se publica al instante.
+          Revísalas con frecuencia y borra las que no correspondan. {allCount} publicada{allCount === 1 ? '' : 's'} en total.
+        </p>
+      </div>
+
+      {/* Filtros */}
+      <form
+        className="flex flex-col gap-3 sm:flex-row sm:items-center"
+        onSubmit={(e) => {
+          e.preventDefault()
+          router.push(buildHref({ q: q.trim(), rating: filters.rating }, 1))
+        }}
+      >
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" aria-hidden="true" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar por producto…"
+            aria-label="Buscar por producto"
+            className="w-full bg-white/5 border border-white/10 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-white/25 focus:outline-none focus:border-blue-500"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estrellas">
+          {[null, 5, 4, 3, 2, 1].map((r) => (
+            <Link
+              key={r ?? 'all'}
+              href={buildHref({ q: filters.q, rating: r }, 1)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filters.rating === r ? 'bg-white text-black' : 'bg-white/5 text-white/50 hover:text-white'
+              }`}
+            >
+              {r ? `${r} ★` : 'Todas'}
+            </Link>
+          ))}
+        </div>
+      </form>
+
+      {error && <p className="text-sm text-red-400">{error}</p>}
+
+      {reviews.length === 0 ? (
+        <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl px-6 py-16 text-center">
+          <p className="text-white/40 text-sm">
+            {allCount === 0 ? 'Todavía no hay reseñas publicadas.' : 'Ninguna reseña coincide con los filtros.'}
+          </p>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {reviews.map((r) => (
+            <li key={r.id} className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 flex gap-4">
+              {r.imageUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setZoom(r.imageUrl)}
+                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-white/10"
+                  aria-label="Ver foto"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- miniatura del admin */}
+                  <img src={r.imageUrl} alt="" className="h-full w-full object-cover" />
+                </button>
+              ) : (
+                <div className="h-20 w-20 shrink-0 rounded-lg border border-dashed border-white/10 flex items-center justify-center text-[10px] text-white/20">
+                  Sin foto
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <Stars value={r.rating} />
+                  <span className="text-sm font-semibold text-white">{r.authorName}</span>
+                  <span className="text-xs text-white/40">{r.email}</span>
+                  <span className="text-xs text-white/25">{dateFormat.format(new Date(r.createdAt))}</span>
+                </div>
+                <p className="mt-1.5 text-sm text-white/70 whitespace-pre-line break-words">{r.comment}</p>
+                <Link
+                  href={`/producto/${r.productSlug}#resenas`}
+                  target="_blank"
+                  className="mt-2 inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300"
+                >
+                  {r.productName} <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="shrink-0 self-start">
+                {confirmId === r.id ? (
+                  <span className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => remove(r.id)}
+                      disabled={busyId === r.id}
+                      className="text-xs font-semibold text-red-400 hover:text-red-300 disabled:opacity-50"
+                    >
+                      {busyId === r.id ? 'Borrando…' : 'Confirmar'}
+                    </button>
+                    <button type="button" onClick={() => setConfirmId(null)} className="text-xs text-white/30 hover:text-white/60">
+                      No
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmId(r.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-white/50 hover:border-red-400/50 hover:text-red-400"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Borrar
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <nav className="flex items-center justify-between text-sm text-white/50" aria-label="Paginación">
+          <span>Página {page} de {pages} · {total} reseñas</span>
+          <span className="flex gap-2">
+            {page > 1 && <Link href={buildHref(filters, page - 1)} className="rounded-lg bg-white/5 px-3 py-1.5 hover:text-white">← Anterior</Link>}
+            {page < pages && <Link href={buildHref(filters, page + 1)} className="rounded-lg bg-white/5 px-3 py-1.5 hover:text-white">Siguiente →</Link>}
+          </span>
+        </nav>
+      )}
+
+      {zoom && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setZoom(null)} role="dialog" aria-modal="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- visor del admin */}
+          <img src={zoom} alt="Foto de la reseña" className="max-h-[85vh] max-w-full rounded-lg object-contain" />
+        </div>
+      )}
+    </div>
+  )
+}

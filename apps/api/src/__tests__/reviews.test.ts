@@ -1,99 +1,141 @@
 import 'reflect-metadata'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@h2r/database', () => ({
   prisma: { client: {} },
   PrismaClient: vi.fn(),
 }))
 
+import { AppError } from '@h2r/domain'
 import { ForbiddenException } from '@nestjs/common'
 import { ReviewsController } from '../reviews/reviews.controller'
-import { ReviewRequestService } from '../infrastructure/services/ReviewRequestService'
-import { signReviewToken, signOrderAccessToken } from '../shared/order-access-token'
-import type { IReviewRepository } from '@h2r/domain'
-import type { PrismaService } from '../infrastructure/database/prisma.service'
-import type { EmailQueueService } from '../infrastructure/services/EmailQueueService'
+import { TurnstileService } from '../infrastructure/services/TurnstileService'
+import { ReviewImageStorageService } from '../infrastructure/services/ReviewImageStorageService'
 
-// ── ReviewsController ─────────────────────────────────────────────────────────
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0])
 
-describe('ReviewsController.submit', () => {
+const dto = { productId: 'p1', rating: 5, name: 'Carlos Pérez', email: 'carlos@mail.com', comment: 'Excelente, llegó rápido' }
+
+describe('ReviewsController', () => {
   const reviewRepo = {
-    findReviewableOrderItem: vi.fn(),
-    motorcycleModelExists: vi.fn().mockResolvedValue(true),
+    findReviewableProductSlug: vi.fn(),
+    existsForEmail: vi.fn(),
     create: vi.fn(),
-    updateStatus: vi.fn(),
+    delete: vi.fn(),
   }
-  const controller = new ReviewsController(
-    reviewRepo as unknown as IReviewRepository,
-    {} as PrismaService,
-  )
+  const imageStorage = { upload: vi.fn(), delete: vi.fn() }
+  const turnstile = { verify: vi.fn() }
+  const storefrontCache = { revalidateTags: vi.fn() }
+  const prisma = { client: { productReview: { findMany: vi.fn(), count: vi.fn() } } }
+  let controller: ReviewsController
 
-  beforeEach(() => vi.clearAllMocks())
-
-  it('rechaza un token inválido sin tocar la BD', async () => {
-    await expect(controller.submit({
-      orderItemId: 'item-1', token: 'falso', rating: 5, recommends: true,
-    })).rejects.toThrow(ForbiddenException)
-    expect(reviewRepo.findReviewableOrderItem).not.toHaveBeenCalled()
+  beforeEach(() => {
+    vi.resetAllMocks()
+    turnstile.verify.mockResolvedValue(true)
+    reviewRepo.findReviewableProductSlug.mockResolvedValue('pastillas')
+    reviewRepo.existsForEmail.mockResolvedValue(false)
+    reviewRepo.create.mockImplementation(async (input) => ({ id: 'r1', createdAt: new Date(), ...input }))
+    imageStorage.upload.mockResolvedValue({ url: 'https://cdn/r.jpg', publicId: 'h2r-online-store/reviews/r' })
+    controller = new ReviewsController(
+      reviewRepo as never, prisma as never, imageStorage as never, turnstile as never, storefrontCache as never,
+    )
   })
 
-  it('rechaza el token de acceso al pedido usado como token de reseña', async () => {
-    await expect(controller.submit({
-      orderItemId: 'item-1', token: signOrderAccessToken('item-1'), rating: 5, recommends: true,
-    })).rejects.toThrow(ForbiddenException)
+  it('publica la reseña al instante, sin devolver el correo, y revalida la ficha', async () => {
+    const out = await controller.submit(dto, undefined, '1.1.1.1')
+    expect(out).toMatchObject({ id: 'r1', rating: 5, authorName: 'Carlos P.' })
+    expect(out).not.toHaveProperty('email')
+    expect(storefrontCache.revalidateTags).toHaveBeenCalledWith(['reviews', 'home', 'product:pastillas'])
   })
 
-  it('crea la reseña PENDING con un token válido y pedido entregado', async () => {
-    reviewRepo.findReviewableOrderItem.mockResolvedValue({
-      orderItemId: 'item-1', productId: 'prod-1', orderStatus: 'DELIVERED', buyerFullName: 'Ana Ruiz', alreadyReviewed: false, buyerCity: 'Cali',
-    })
-    reviewRepo.create.mockImplementation(async (input) => ({ id: 'rev-1', status: 'PENDING', createdAt: new Date(), ...input }))
+  it('sube la imagen adjunta', async () => {
+    await controller.submit(dto, { buffer: JPEG, size: JPEG.length }, '1.1.1.1')
+    expect(imageStorage.upload).toHaveBeenCalled()
+    expect(reviewRepo.create).toHaveBeenCalledWith(expect.objectContaining({ imageUrl: 'https://cdn/r.jpg' }))
+  })
 
-    const result = await controller.submit({
-      orderItemId: 'item-1', token: signReviewToken('item-1'), rating: 4, recommends: true, comment: 'Muy bueno',
-    })
+  it('campo trampa con texto: responde ok sin guardar nada', async () => {
+    expect(await controller.submit({ ...dto, website: 'http://spam' }, undefined, '1.1.1.1')).toEqual({ ok: true })
+    expect(reviewRepo.create).not.toHaveBeenCalled()
+    expect(turnstile.verify).not.toHaveBeenCalled()
+  })
 
-    expect(result).toEqual({ id: 'rev-1', status: 'PENDING' })
-    expect(reviewRepo.create).toHaveBeenCalledWith(expect.objectContaining({ authorName: 'Ana R.', rating: 4 }))
+  it('Turnstile inválido: 403 y no guarda', async () => {
+    turnstile.verify.mockResolvedValue(false)
+    await expect(controller.submit({ ...dto, turnstileToken: 'x' }, undefined, '1.1.1.1')).rejects.toBeInstanceOf(ForbiddenException)
+    expect(reviewRepo.create).not.toHaveBeenCalled()
+  })
+
+  it('un error de dominio se propaga como AppError (lo traduce el filtro global)', async () => {
+    reviewRepo.existsForEmail.mockResolvedValue(true)
+    await expect(controller.submit(dto, undefined, '1.1.1.1')).rejects.toBeInstanceOf(AppError)
+  })
+
+  it('admin list: filtra por estrellas y producto, pagina de a 50', async () => {
+    prisma.client.productReview.findMany.mockResolvedValue([])
+    prisma.client.productReview.count.mockResolvedValue(0)
+    const out = await controller.list('pastillas', '4', '2')
+    const args = prisma.client.productReview.findMany.mock.calls[0][0]
+    expect(args.where).toEqual({ rating: 4, product: { name: { contains: 'pastillas', mode: 'insensitive' } } })
+    expect(args.skip).toBe(50)
+    expect(out).toMatchObject({ total: 0, page: 2, pageSize: 50 })
+  })
+
+  it('admin delete: borra, limpia la imagen y revalida', async () => {
+    reviewRepo.delete.mockResolvedValue({ imagePublicId: 'h2r-online-store/reviews/r', productSlug: 'pastillas' })
+    imageStorage.delete.mockResolvedValue(undefined)
+    expect(await controller.remove('r1')).toEqual({ success: true })
+    expect(imageStorage.delete).toHaveBeenCalledWith('h2r-online-store/reviews/r')
+    expect(storefrontCache.revalidateTags).toHaveBeenCalledWith(['reviews', 'home', 'product:pastillas'])
+  })
+
+  it('admin delete: 404 si no existe', async () => {
+    reviewRepo.delete.mockResolvedValue(null)
+    await expect(controller.remove('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })
 
-// ── ReviewRequestService ──────────────────────────────────────────────────────
-
-describe('ReviewRequestService.scheduleReviewRequests', () => {
-  function setup(claimCounts: number[]) {
-    const findMany = vi.fn().mockResolvedValue([
-      { id: 'order-1', contactEmail: 'a@test.com' },
-      { id: 'order-2', contactEmail: 'b@test.com' },
-    ])
-    const updateMany = vi.fn()
-    claimCounts.forEach((count) => updateMany.mockResolvedValueOnce({ count }))
-    const prisma = { client: { order: { findMany, updateMany } } } as unknown as PrismaService
-    const enqueue = vi.fn().mockResolvedValue(undefined)
-    const service = new ReviewRequestService(prisma, { enqueue } as unknown as EmailQueueService)
-    return { service, findMany, updateMany, enqueue }
-  }
-
-  it('encola REVIEW_REQUEST por cada pedido reclamado', async () => {
-    const { service, enqueue } = setup([1, 1])
-    const scheduled = await service.scheduleReviewRequests(new Date('2026-09-16T12:00:00Z'))
-    expect(scheduled).toBe(2)
-    expect(enqueue).toHaveBeenCalledWith('a@test.com', 'order-1', 'REVIEW_REQUEST')
+describe('TurnstileService', () => {
+  const original = process.env['TURNSTILE_SECRET_KEY']
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    if (original === undefined) delete process.env['TURNSTILE_SECRET_KEY']
+    else process.env['TURNSTILE_SECRET_KEY'] = original
   })
 
-  it('no encola un pedido que otra instancia ya reclamó', async () => {
-    const { service, enqueue } = setup([0, 1])
-    const scheduled = await service.scheduleReviewRequests()
-    expect(scheduled).toBe(1)
-    expect(enqueue).toHaveBeenCalledTimes(1)
-    expect(enqueue).toHaveBeenCalledWith('b@test.com', 'order-2', 'REVIEW_REQUEST')
+  it('sin clave secreta no exige token', async () => {
+    delete process.env['TURNSTILE_SECRET_KEY']
+    expect(await new TurnstileService().verify(undefined)).toBe(true)
   })
 
-  it('solo busca pedidos DELIVERED sin solicitud previa', async () => {
-    const { service, findMany } = setup([1, 1])
-    await service.scheduleReviewRequests()
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ status: 'DELIVERED', reviewRequestedAt: null }),
-    }))
+  it('con clave: sin token rechaza; con token consulta a Cloudflare', async () => {
+    process.env['TURNSTILE_SECRET_KEY'] = 'secret'
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const service = new TurnstileService()
+    expect(await service.verify(undefined)).toBe(false)
+    expect(await service.verify('token', '1.1.1.1')).toBe(true)
+    expect(fetchMock).toHaveBeenCalledWith('https://challenges.cloudflare.com/turnstile/v0/siteverify', expect.anything())
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: false }) })
+    expect(await service.verify('malo')).toBe(false)
+    fetchMock.mockRejectedValue(new Error('red'))
+    expect(await service.verify('token')).toBe(false)
+  })
+})
+
+describe('ReviewImageStorageService', () => {
+  it('nunca borra imágenes fuera de la carpeta de reseñas', async () => {
+    const cloudinary = { uploadReviewImage: vi.fn(), deleteImage: vi.fn() }
+    const storage = new ReviewImageStorageService(cloudinary as never)
+    await storage.delete('h2r-online-store/products/abc')
+    expect(cloudinary.deleteImage).not.toHaveBeenCalled()
+    await storage.delete('h2r-online-store/reviews/abc')
+    expect(cloudinary.deleteImage).toHaveBeenCalledWith('h2r-online-store/reviews/abc')
+  })
+
+  it('sube a Cloudinary y devuelve url segura y publicId', async () => {
+    const cloudinary = { uploadReviewImage: vi.fn().mockResolvedValue({ secureUrl: 'https://cdn/x', publicId: 'h2r-online-store/reviews/x' }), deleteImage: vi.fn() }
+    const out = await new ReviewImageStorageService(cloudinary as never).upload({ data: new Uint8Array(JPEG), size: 12 }, 'p1')
+    expect(out).toEqual({ url: 'https://cdn/x', publicId: 'h2r-online-store/reviews/x' })
   })
 })

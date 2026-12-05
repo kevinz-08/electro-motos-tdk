@@ -1654,6 +1654,8 @@ El admin activa "Permitir sin cuenta (invitados)" en `/admin/cupones`; el checkb
 
 ### 22.6 Reseñas verificadas
 
+> **Reemplazado (2026-12-04):** este sistema se eliminó. Ver §35.4 (reseñas abiertas). Se conserva como historial.
+
 `ProductReview` (`rating` 1–5 con `CHECK`, `recommends`, `comment?`, `authorName`, `status`
 `PENDING | APPROVED | REJECTED`), única por `OrderItem` y solo para pedidos `DELIVERED` →
 solo compradores reales. El nombre público se deriva del destinatario ("Carlos P.").
@@ -2405,3 +2407,27 @@ Adaptado de `motek-ecommerce-web`. Sirve para crear variantes (otra moto, otra m
 5. El pedido guarda `bundleDiscountAmount` (ya restado de `total`) y `bundles` (JSON con el detalle).
 6. **Se acumula con los cupones:** total = productos − descuento de kits − cupón + flete.
 7. **Pasarelas:** Wompi cobra `order.total` (ya descontado). Mercado Pago recibe una sola línea por el total cuando el total no coincide con la suma de las líneas. **Vendelo en contraentrega** reparte el descuento en el `unit_price` de cada línea (igual que el anticipo), así el repartidor cobra el precio descontado.
+
+### 35.4 Reseñas abiertas (reemplazan las reseñas verificadas)
+
+**Objetivo:** generar confianza inmediata en la ficha. Cualquier persona puede dejar una reseña, **se publica al instante** y el admin borra las que no sirvan desde `/admin/resenas`.
+
+**Se eliminó el sistema de reseñas verificadas (§22.6):** correo "Califica tu compra" (`ReviewRequestService` y su proceso periódico), los correos `REVIEW_REQUEST`, el enlace firmado `/resena/[orderItemId]` (`signReviewToken`/`verifyReviewToken`), la moderación previa (PENDING/APPROVED/REJECTED), "¿lo recomiendas?" y "¿en qué moto lo instalaste?". Se conservan los enlaces firmados de pedidos (`signOrderAccessToken`), que usan la confirmación y el comprobante.
+
+**Modelo `ProductReview`:** `productId`, `rating` (1–5, CHECK en BD), `authorName`, `email` (**privado**: nunca se muestra en la tienda, solo en el admin), `comment`, `imageUrl` + `imagePublicId` (opcionales), `createdAt`. Una reseña por correo y producto (`@@unique([productId, email])`). Migración `20261204200000_open_reviews` (borra las reseñas anteriores, quita `Order.reviewRequestedAt` y los correos `REVIEW_REQUEST` pendientes).
+
+**En la ficha** (`ProductReviewsSection`, justo antes de "Productos relacionados"):
+- Resumen: promedio, cantidad y barras por estrella.
+- Cards pequeñas: estrellas, nombre público ("Carlos P.", primer nombre + inicial del apellido), comentario, miniatura de la foto (se amplía al tocarla) y fecha. En móvil, fila deslizable. Se muestran las 12 más recientes.
+- Tarjeta **"Deja una reseña de este producto"**: estrellas 1–5, nombre (2–60), correo, comentario (10–500 caracteres) y **una sola imagen** opcional (JPG/PNG/WEBP, máx. 5 MB) con vista previa. Sin reseñas dice "Sé el primero en opinar".
+- Las estrellas junto al precio y el `aggregateRating` del JSON-LD siguen exigiendo `reviewsMinCount` (CRO); las cards se ven desde la primera reseña.
+- "Recomiendan" (`recommendPercent`) ahora es el porcentaje de reseñas de 4 o 5 estrellas.
+
+**API:**
+- `POST /reviews` (público, multipart, campo `image`): valida con `SubmitProductReview` (dominio), comprueba el tipo real de la imagen (firma del archivo, no solo el `Content-Type`), la sube a Cloudinary (`h2r-online-store/reviews`, 1000 px) y revalida la caché de la tienda (tags `reviews` y `home`).
+- Antispam: 3 envíos cada 10 min por IP, campo trampa oculto (`website`) y **Cloudflare Turnstile** cuando hay claves (`TURNSTILE_SECRET_KEY` en el API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` en la web). Sin claves (desarrollo) Turnstile se omite y queda un aviso en el log.
+- `GET /admin/reviews` (ADMIN, filtros por producto, estrellas y página) y `DELETE /admin/reviews/:id` (ADMIN): borra la fila y su imagen de Cloudinary y revalida la caché.
+
+**Admin `/admin/resenas`:** todas las reseñas publicadas (más recientes primero) con producto, estrellas, nombre, correo, comentario e imagen; filtro por estrellas y búsqueda por producto; botón **Borrar** con confirmación.
+
+**Turnstile (pendiente del cliente):** crear el widget en Cloudflare (gratis), y configurar `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel) y `TURNSTILE_SECRET_KEY` (Cloud Run).

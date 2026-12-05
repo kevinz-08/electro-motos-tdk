@@ -33,7 +33,7 @@
  *     9. Pago 100% seguro
  *    10. Descripción y beneficios (editables desde el admin)
  *
- *   Reseñas verificadas y productos relacionados van a lo ancho, debajo de las dos columnas.
+ *   Reseñas y productos relacionados van a lo ancho, debajo de las dos columnas.
  *
  * El badge de stock usa estos umbrales:
  *   stock === 0                 → "Agotado" (rojo) + botón deshabilitado
@@ -45,7 +45,7 @@
  * Los umbrales se leen de Settings (getCachedCroSettings).
  */
 import { Suspense } from 'react'
-import { Check, Motorbike } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { prisma } from '@h2r/database'
 import {
@@ -53,6 +53,7 @@ import {
   getCachedProductDetail,
   getCachedCroSettings,
   getCachedProductReviews,
+  PRODUCT_REVIEWS_SHOWN,
   getCachedProductFitments,
 } from '@/lib/cache'
 import { FitmentTable } from '@/components/store/FitmentTable'
@@ -79,9 +80,9 @@ import {
   SoldCountBadge,
   StockStatus,
   RatingSummaryRow,
-  StarRating,
 } from '@/components/store/ProductTrustSignals'
 import { cloudinaryUrl } from '@/lib/cloudinary'
+import { ProductReviewsSection } from '@/components/store/reviews/ProductReviewsSection'
 import {
   RecommendedProducts,
   RecommendedProductsSkeleton,
@@ -376,45 +377,14 @@ export default async function ProductPage({ params }: PageProps) {
         productSku={product.sku}
       />
 
-      {/* ── Reseñas verificadas (README §22.6) ── */}
-      {showReviews && reviews.summary && (
-        <section id="resenas" className="mt-16 border-t border-gray-100 pt-10 scroll-mt-24">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Opiniones de compradores</h2>
-              <p className="text-sm text-gray-500 mt-1">Solo clientes que compraron y recibieron este producto.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <StarRating average={reviews.summary.average} />
-              <span className="text-lg font-bold text-gray-900">{reviews.summary.average.toFixed(1)}</span>
-              <span className="text-sm text-gray-500">de 5 · {reviews.summary.count} reseñas</span>
-            </div>
-          </div>
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {reviews.latest.map((r) => (
-              <li key={r.id} className="border border-gray-200 rounded-xl p-5">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <StarRating average={r.rating} />
-                  <time className="text-xs text-gray-400" dateTime={r.createdAt}>
-                    {new Date(r.createdAt).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </time>
-                </div>
-                {r.comment && <p className="text-sm text-gray-700 leading-relaxed">{r.comment}</p>}
-                {r.installedLine && (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-green-700">
-                    <Motorbike className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    {r.installedLine}
-                  </p>
-                )}
-                <p className="text-xs text-gray-500 mt-3">
-                  <span className="font-semibold text-gray-700">{r.authorName}</span>
-                  {' '}· Compra verificada{r.recommends && ' · Lo recomienda'}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* ── Reseñas abiertas (README §35.4) ── */}
+      <ProductReviewsSection
+        productId={product.id}
+        productName={product.name}
+        summary={reviews.summary}
+        latest={reviews.latest}
+        shownLimit={PRODUCT_REVIEWS_SHOWN}
+      />
 
       {/* ── Productos relacionados ── */}
       <Suspense fallback={<RecommendedProductsSkeleton />}>

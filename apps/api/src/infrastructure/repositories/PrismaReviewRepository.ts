@@ -1,80 +1,48 @@
 import { Injectable } from '@nestjs/common'
-import {
-  IReviewRepository,
-  CreateReviewInput,
-  ReviewableOrderItem,
-  ProductReview,
-  ReviewStatus,
-  OrderStatus,
-} from '@h2r/domain'
+import type { CreateReviewInput, IReviewRepository, ProductReview } from '@h2r/domain'
 import { PrismaService } from '../database/prisma.service'
 
-type PrismaReviewRow = {
-  id: string; productId: string; orderItemId: string; rating: number; recommends: boolean
-  comment: string | null; authorName: string; status: string; createdAt: Date
-  installedModelId: string | null; installedCity: string | null
+function isUniqueConstraintError(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'P2002'
 }
 
-function toDomain(r: PrismaReviewRow): ProductReview {
-  return {
-    id: r.id,
-    productId: r.productId,
-    orderItemId: r.orderItemId,
-    rating: r.rating,
-    recommends: r.recommends,
-    comment: r.comment,
-    authorName: r.authorName,
-    status: r.status as ReviewStatus,
-    createdAt: r.createdAt,
-    installedModelId: r.installedModelId,
-    installedCity: r.installedCity,
-  }
-}
-
+/** Reseñas abiertas (README §35.4). */
 @Injectable()
 export class PrismaReviewRepository implements IReviewRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findReviewableOrderItem(orderItemId: string): Promise<ReviewableOrderItem | null> {
-    const item = await this.prisma.client.orderItem.findUnique({
-      where: { id: orderItemId },
-      select: {
-        id: true,
-        productId: true,
-        order: { select: { status: true, shippingAddress: true } },
-        review: { select: { id: true } },
-      },
+  async findReviewableProductSlug(productId: string): Promise<string | null> {
+    const p = await this.prisma.client.product.findFirst({
+      where: { id: productId, isActive: true, deletedAt: null },
+      select: { slug: true },
     })
-    if (!item) return null
-    const address = item.order.shippingAddress as { fullName?: string; city?: string } | null
-    return {
-      orderItemId: item.id,
-      productId: item.productId,
-      orderStatus: item.order.status as OrderStatus,
-      buyerFullName: address?.fullName ?? '',
-      alreadyReviewed: item.review !== null,
-      buyerCity: address?.city?.trim() || null,
+    return p?.slug ?? null
+  }
+
+  async existsForEmail(productId: string, email: string): Promise<boolean> {
+    const r = await this.prisma.client.productReview.findUnique({
+      where: { productId_email: { productId, email } },
+      select: { id: true },
+    })
+    return r !== null
+  }
+
+  async create(input: CreateReviewInput): Promise<ProductReview | 'DUPLICATE'> {
+    try {
+      return await this.prisma.client.productReview.create({ data: input })
+    } catch (e) {
+      if (isUniqueConstraintError(e)) return 'DUPLICATE'
+      throw e
     }
   }
 
-  async motorcycleModelExists(modelId: string): Promise<boolean> {
-    const model = await this.prisma.client.motorcycleModel.findFirst({
-      where: { id: modelId, isActive: true },
-      select: { id: true },
-    })
-    return model !== null
-  }
-
-  async create(input: CreateReviewInput): Promise<ProductReview> {
-    const r = await this.prisma.client.productReview.create({ data: input })
-    return toDomain(r)
-  }
-
-  async updateStatus(id: string, status: ReviewStatus): Promise<ProductReview> {
-    const r = await this.prisma.client.productReview.update({
+  async delete(id: string): Promise<{ imagePublicId: string | null; productSlug: string } | null> {
+    const r = await this.prisma.client.productReview.findUnique({
       where: { id },
-      data: { status, moderatedAt: new Date() },
+      select: { imagePublicId: true, product: { select: { slug: true } } },
     })
-    return toDomain(r)
+    if (!r) return null
+    await this.prisma.client.productReview.delete({ where: { id } })
+    return { imagePublicId: r.imagePublicId, productSlug: r.product.slug }
   }
 }

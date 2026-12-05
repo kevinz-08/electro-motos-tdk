@@ -3,13 +3,13 @@
  *
  * Antes tenía cuatro testimonios con nombre propio etiquetados "Cliente
  * verificado" y cifras ("500+ clientes", "98 % recomendación") escritos a mano
- * en el código, sin respaldo alguno. Ahora todo sale de reseñas aprobadas de
- * compradores reales:
+ * en el código, sin respaldo alguno. Ahora todo sale de las reseñas publicadas
+ * (reseñas abiertas, README §35.4):
  *
  *   - Sin reseñas con comentario → la sección no se pinta (return null). Nunca
  *     hay relleno ni ejemplos.
  *   - Las cifras (promedio, cantidad, % que recomienda) solo aparecen cuando hay
- *     al menos `reviewsMinCount` reseñas aprobadas, el mismo umbral de la ficha
+ *     al menos `reviewsMinCount` reseñas, el mismo umbral de la ficha
  *     de producto, para no vender un promedio sobre una o dos opiniones.
  *   - Se muestran las reseñas más recientes sin filtrar por estrellas.
  */
@@ -25,7 +25,7 @@ export async function SocialProof() {
   const showStats = summary !== null && summary.count >= cro.reviewsMinCount
   const reviews = latest.flatMap((r) =>
     r.comment
-      ? [{ id: r.id, rating: r.rating, comment: r.comment, authorName: r.authorName, createdAt: r.createdAt, installedLine: r.installedLine, product: r.product }]
+      ? [{ id: r.id, rating: r.rating, comment: r.comment, authorName: r.authorName, createdAt: r.createdAt, product: r.product }]
       : [],
   )
 
@@ -37,7 +37,7 @@ export async function SocialProof() {
             Lo que dicen nuestros clientes
           </h2>
           <p className="text-gray-500 mt-3 max-w-md mx-auto">
-            Opiniones de compradores que recibieron su pedido
+            Opiniones de clientes sobre nuestros productos
           </p>
         </div>
 
@@ -59,14 +59,14 @@ export async function SocialProof() {
                 {summary.count.toLocaleString('es-CO')}
               </p>
               <p className="text-sm text-gray-500 mt-1">
-                {summary.count === 1 ? 'Reseña verificada' : 'Reseñas verificadas'}
+                {summary.count === 1 ? 'Reseña' : 'Reseñas'}
               </p>
             </div>
             <div className="text-center">
               <p className="text-3xl md:text-4xl font-black text-sky-600 tracking-tight">
                 {summary.recommendPercent}%
               </p>
-              <p className="text-sm text-gray-500 mt-1">Recomiendan su compra</p>
+              <p className="text-sm text-gray-500 mt-1">Califican con 4 o 5 estrellas</p>
             </div>
           </div>
         )}

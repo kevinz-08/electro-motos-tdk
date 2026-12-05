@@ -47,7 +47,6 @@ import {
   type KitKind,
 } from '@h2r/domain'
 import { CACHE_TAGS, productTag } from './cache-tags'
-import { installedMotorcycleLabel, installedMotorcycleLine } from './review-motorcycle'
 import { findCrossSellSuggestions } from './cross-sell'
 import { findKitsByModel, findKitBySlug, findAllVisibleKits, findKitsContainingProduct } from './kits'
 import { findMaintenanceGuide, findReviewerBySlug, findPublishedGuideEntries, hasPublishedGuide } from './guides'
@@ -342,91 +341,69 @@ export const getCachedCodDepositCents = cached(
 
 // ── Reseñas ───────────────────────────────────────────────────────────────────
 
+/** Cards de reseñas que se muestran en la ficha. */
+export const PRODUCT_REVIEWS_SHOWN = 12
+
 /**
- * Resumen de reseñas APROBADAS de un producto + las 6 más recientes (README §22.6).
- * Tag `products`: la moderación en /admin/resenas invalida este tag.
+ * Resumen de las reseñas de un producto + las 12 más recientes (README §35.4).
+ * Las reseñas se publican al instante: no hay estados. El correo nunca sale de aquí.
+ * Tag `reviews`: el API lo invalida al publicar o borrar una reseña.
  */
 export const getCachedProductReviews = cached(
   async (productId: string) => {
     const [ratings, latest] = await Promise.all([
+      prisma.productReview.findMany({ where: { productId }, select: { rating: true } }),
       prisma.productReview.findMany({
-        where: { productId, status: 'APPROVED' },
-        select: { rating: true, recommends: true },
-      }),
-      prisma.productReview.findMany({
-        where: { productId, status: 'APPROVED' },
+        where: { productId },
         orderBy: { createdAt: 'desc' },
-        take: 6,
-        select: {
-          id: true, rating: true, recommends: true, comment: true, authorName: true, createdAt: true,
-          installedCity: true,
-          installedModel: { select: { name: true, brand: { select: { name: true } } } },
-        },
+        take: PRODUCT_REVIEWS_SHOWN,
+        select: { id: true, rating: true, comment: true, authorName: true, imageUrl: true, createdAt: true },
       }),
     ])
     return {
       summary: summarizeReviews(ratings),
-      latest: latest.map(({ installedModel, installedCity, ...r }) => ({
-        ...r,
-        createdAt: r.createdAt.toISOString(),
-        installedLine: installedMotorcycleLine(installedMotorcycleLabel(installedModel), installedCity, r.recommends),
-      })),
+      latest: latest.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
     }
   },
   'product-reviews',
-  [CACHE_TAGS.products],
+  [CACHE_TAGS.reviews],
 )
 
 /**
- * Prueba social de la home (Fase 4, H-01): reseñas APROBADAS de toda la tienda.
+ * Prueba social de la home (Fase 4, H-01): reseñas de toda la tienda.
  *
- * Es la única fuente de `SocialProof`. Devuelve las últimas reseñas que traen
- * comentario — sin filtrar por estrellas: elegir solo las positivas sería
- * seleccionar a conveniencia — y el resumen sobre TODAS las aprobadas. Sin
- * reseñas devuelve `summary: null` y `latest: []`, y la sección no se pinta.
- * Tag `products`: la moderación en /admin/resenas invalida este tag.
+ * Es la única fuente de `SocialProof`. Devuelve las últimas reseñas — sin filtrar por
+ * estrellas: elegir solo las positivas sería seleccionar a conveniencia — y el resumen
+ * sobre TODAS. Sin reseñas devuelve `summary: null` y `latest: []`, y la sección no se pinta.
  */
 export const getCachedStoreReviews = cached(
   async () => {
     const [ratings, latest] = await Promise.all([
       prisma.productReview.findMany({
-        where: { status: 'APPROVED', product: { deletedAt: null } },
-        select: { rating: true, recommends: true },
+        where: { product: { deletedAt: null } },
+        select: { rating: true },
       }),
       prisma.productReview.findMany({
-        where: {
-          status: 'APPROVED',
-          comment: { not: null },
-          product: { deletedAt: null, isActive: true },
-        },
+        where: { product: { deletedAt: null, isActive: true } },
         orderBy: { createdAt: 'desc' },
         take: 8,
         select: {
           id: true,
           rating: true,
-          recommends: true,
           comment: true,
           authorName: true,
           createdAt: true,
-          installedCity: true,
-          installedModel: { select: { name: true, brand: { select: { name: true } } } },
           product: { select: { name: true, slug: true } },
         },
       }),
     ])
     return {
       summary: summarizeReviews(ratings),
-      latest: latest
-        .filter((r) => (r.comment ?? '').trim().length > 0)
-        .map(({ installedModel, installedCity, ...r }) => ({
-          ...r,
-          createdAt: r.createdAt.toISOString(),
-          installedLine: installedMotorcycleLine(installedMotorcycleLabel(installedModel), installedCity, r.recommends),
-        })),
+      latest: latest.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
     }
   },
   'store-reviews',
-  [CACHE_TAGS.products, CACHE_TAGS.home],
+  [CACHE_TAGS.reviews, CACHE_TAGS.home],
 )
 
 // ── Related products ──────────────────────────────────────────────────────────

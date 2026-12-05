@@ -2444,7 +2444,11 @@ Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lectura
 
 **Admin `/admin/resenas`:** todas las reseñas publicadas (más recientes primero) con producto, estrellas, nombre, correo, comentario e imagen; filtro por estrellas y búsqueda por producto; botón **Borrar** que abre un **modal de confirmación** ("¿Seguro que quieres borrar esta reseña?", con estrellas, autor, producto, comentario y foto de la reseña; avisa que no se puede deshacer y que la foto también se borra; Escape o clic fuera cancelan). Paginación de 50 por página (los controles aparecen con más de 50).
 
-**Turnstile (pendiente del cliente):** crear el widget en Cloudflare (gratis), y configurar `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel) y `TURNSTILE_SECRET_KEY` (Cloud Run).
+**Turnstile (widget creado en Cloudflare para `tiendah2r.com` y `www.tiendah2r.com`, modo Managed):**
+- **Web (Vercel):** variable `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Production) = Site Key. Se incrusta al compilar: hay que redesplegar.
+- **API (Cloud Run):** secreto de GitHub `TURNSTILE_SECRET_KEY` = Secret Key. `ci.yml` lo pasa en `--update-env-vars` al desplegar (si no existe llega vacío y Turnstile queda apagado, sin romper el despliegue). No se pone a mano en Cloud Run.
+- **Orden:** primero la Site Key en Vercel; la Secret Key en el API solo cuando la web ya muestre el widget (al revés, se rechazan todas las reseñas).
+- **Local:** claves de prueba de Cloudflare (`1x00000000000000000000AA` / `1x0000000000000000000000000000000AA`, siempre aprueban). Las reales no funcionan en localhost.
 
 ### 35.5 Sin zoom al escribir en iPhone
 

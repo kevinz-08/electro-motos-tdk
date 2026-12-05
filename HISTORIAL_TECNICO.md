@@ -4,6 +4,16 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 222. Turnstile en el despliegue del API
+
+- `.github/workflows/ci.yml`: `TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}` en `--update-env-vars` del deploy a Cloud Run.
+  No va en `--set-secrets` (ese flag reemplaza todos los secretos y fallaría si el secreto no existe en Secret Manager); si el
+  secreto de GitHub no existe llega vacío y el API sigue sin Turnstile.
+- Local: claves de prueba de Cloudflare en `apps/web/.env.local` y `apps/api/.env` (no versionados).
+- Las claves reales NO se guardan en el repositorio: Site Key → Vercel, Secret Key → secreto de GitHub.
+
+---
+
 ## 221. Cloudinary: reseñas, kits y combos se guardan ya redimensionados
 
 **Qué se pidió:** no sobresaturar Cloudinary con las fotos de reseñas, kits y combos.

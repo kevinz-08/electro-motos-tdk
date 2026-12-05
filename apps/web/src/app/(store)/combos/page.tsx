@@ -58,27 +58,25 @@ export default async function CombosIndexPage() {
       {combos.length > 0 && <JsonLd data={kitItemListJsonLd(combos, 'Combos para motos')} />}
 
       {/* ── Encabezado ── */}
-      <section className="bg-black text-white">
+      <section className="bg-white border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 md:pb-14">
-          <div className="[&_nav_a]:text-white/50 [&_nav_span]:text-white/70">
-            <Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'Combos' }]} />
-          </div>
-          <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-sky-400">Combos H2R</p>
-          <h1 className="mt-2 text-3xl sm:text-5xl font-black tracking-tight max-w-3xl">
-            Tu moto completa, <span className="text-sky-400">por partes</span> y con descuento
+          <Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'Combos' }]} />
+          <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-sky-600">Combos H2R</p>
+          <h1 className="mt-2 text-3xl sm:text-5xl font-black tracking-tight text-gray-900 max-w-3xl">
+            Tu moto completa, <span className="text-sky-500">por partes</span> y con descuento
           </h1>
-          <p className="mt-4 max-w-2xl text-white/60 leading-relaxed">
+          <p className="mt-4 max-w-2xl text-gray-600 leading-relaxed">
             Repuestos para distintas partes de una misma moto, armados en un solo combo. Llévalo completo y ahorra.
           </p>
           <ol className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
             {STEPS.map(({ Icon, title, text }, i) => (
-              <li key={title} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+              <li key={title} className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-400 text-black">
                   <Icon className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <span>
-                  <span className="block text-sm font-bold">{i + 1}. {title}</span>
-                  <span className="block text-xs text-white/50 mt-0.5">{text}</span>
+                  <span className="block text-sm font-bold text-gray-900">{i + 1}. {title}</span>
+                  <span className="block text-xs text-gray-500 mt-0.5">{text}</span>
                 </span>
               </li>
             ))}

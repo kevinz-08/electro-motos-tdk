@@ -2390,12 +2390,13 @@ Adaptado de `motek-ecommerce-web`. Sirve para crear variantes (otra moto, otra m
 | Sitemap | `sitemap-kits.xml` | `sitemap-combos.xml` |
 
 - **Diseño de combos (referencia inicial, se ajusta sobre la marcha):**
-  - `/combos`: encabezado negro con los 3 pasos (elige tu moto → llévalo completo → ahorra al pagar) y los combos **agrupados por moto** ("Para Bajaj Pulsar NS200", al final "Combos generales").
+  - `/combos`: encabezado blanco con los 3 pasos (elige tu moto → llévalo completo → ahorra al pagar) y los combos **agrupados por moto** ("Para Bajaj Pulsar NS200", al final "Combos generales").
   - `ComboCard`: imagen del combo o mosaico 2×2 con las fotos de sus productos, sello "Ahorras X%", chip de la moto, piezas y **partes de la moto que cubre** (categorías de sus productos), precio tachado/final y "Agregar combo".
   - `/combos/[slug]`: imagen o mosaico, chip de la moto, comparación **"por separado vs. combo"** con el ahorro, botón grande, sellos de confianza, sección **"Qué incluye, parte por parte"** (productos agrupados por categoría) y "Otros combos" (primero los de la misma moto).
   - Home: sección "Combos para tu moto" (hasta 3) debajo de los kits, solo si hay combos visibles. Navbar y Footer con el enlace "Combos".
 - Un slug es único entre kits **y** combos. Si se abre un kit por `/combos/...` (o al revés) se redirige a su ruta correcta.
 - Al editar sin enviar `kind`, se conserva el tipo actual.
+- **Combos de ejemplo:** `pnpm --filter @h2r/database seed:combos` (dry-run) y `... seed:combos -- --apply` crean 2 combos (Yamaha FZ 2.0 y Suzuki Gixxer 150) con productos en stock y compatibilidad verificada, 8 % de descuento (idempotente por `slug`). Aplicados en la BD el 2026-12-04, junto con la migración de combos.
 - Migración `20261204100000_kit_kind_bundle_discount` (aditiva: los kits existentes quedan como `KIT`). Aplicar con `prisma migrate deploy` **antes** de desplegar.
 
 **Descuento en el carrito (antes no se cobraba):** hasta ahora "Agregar kit al carrito" metía los productos sueltos y el cliente pagaba el precio completo, aunque la página mostraba el precio con descuento. Ahora:

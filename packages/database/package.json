@@ -19,6 +19,7 @@
     "seed": "tsx prisma/seed.ts",
     "catalog": "tsx prisma/catalog.ts",
     "seed:kits": "tsx prisma/seed-kits.ts",
+    "seed:combos": "tsx prisma/seed-combos.ts",
     "motorcycles": "tsx prisma/motorcycles.ts",
     "type-check": "tsc -p tsconfig.json --noEmit",
     "lint": "echo \"(no lint for @h2r/database yet)\""

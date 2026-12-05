@@ -4,6 +4,19 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 209. Combos: encabezado blanco, combos de ejemplo y migración aplicada
+
+**Qué se pidió:** fondo blanco en `/combos` (en vez de negro), agregar uno o dos combos y aplicar solo la migración de kits/combos.
+- **Diseño:** el encabezado de `/combos` pasa a fondo blanco (texto gris oscuro, acento sky, pasos en tarjetas `bg-gray-50`).
+- **BD:** aplicada `20261204100000_kit_kind_bundle_discount` en Neon. `20261204200000_open_reviews` queda **pendiente a propósito**
+  (rompe el código publicado; se aplica junto con el despliegue de las reseñas).
+- **Datos:** `packages/database/prisma/seed-combos.ts` (`seed:combos`, dry-run por defecto) y aplicado: "Combo eléctrico, luces y
+  llanta FZ 2.0" ($420.000 − $34.000) y "Combo Gixxer 150: filtro, fender, espejo y llanta" ($419.000 − $34.000).
+- **Verificado por HTTP:** `/combos` (200, agrupado por moto), `/combos/[slug]` (200, partes y comparación), `/kits/<combo>` → 308 a
+  `/combos/<combo>`, sección "Combos para tu moto" en la home.
+
+---
+
 ## 208. Reseñas abiertas en la ficha (reemplazan las reseñas verificadas)
 
 **Qué se pidió:** reseñas que generen confianza inmediata: cards pequeñas antes de "Productos relacionados", estrellas 1–5,

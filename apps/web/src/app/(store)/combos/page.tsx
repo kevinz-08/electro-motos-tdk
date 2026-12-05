@@ -2,8 +2,8 @@
  * `/combos` — índice de combos (README §35.3).
  *
  * Un combo junta productos para distintas partes de una misma moto. Misma lógica que los
- * kits (tabla Kit con kind = COMBO); cambia el diseño: los combos se agrupan por moto y
- * cada tarjeta destaca las partes que cubre y el ahorro.
+ * kits (tabla Kit con kind = COMBO); cambia el diseño: una sola cuadrícula con todos los
+ * combos, y cada tarjeta destaca las partes que cubre y el ahorro.
  */
 import type { Metadata } from 'next'
 import { BadgePercent, Bike, PackageCheck } from 'lucide-react'
@@ -31,18 +31,6 @@ const STEPS = [
   { Icon: BadgePercent, title: 'Ahorra al pagar', text: 'El descuento se aplica en el carrito.' },
 ]
 
-/** Agrupa por moto; los combos sin moto van al final como "Combos generales". */
-function groupByModel(combos: KitSummary[]): Array<{ label: string; combos: KitSummary[] }> {
-  const groups = new Map<string, KitSummary[]>()
-  for (const c of combos) {
-    const key = c.modelLabel ?? ''
-    groups.set(key, [...(groups.get(key) ?? []), c])
-  }
-  return [...groups.entries()]
-    .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'es')))
-    .map(([label, list]) => ({ label: label ? `Para ${label}` : 'Combos generales', combos: list }))
-}
-
 export default async function CombosIndexPage() {
   // Si la lectura falla (p. ej. migración sin aplicar), la página se sirve vacía en vez de caerse.
   let combos: KitSummary[] = []
@@ -51,7 +39,6 @@ export default async function CombosIndexPage() {
   } catch (e) {
     console.error('[combos] no se pudo leer el índice de combos', e)
   }
-  const groups = groupByModel(combos)
 
   return (
     <div className="bg-white min-h-screen">
@@ -84,24 +71,14 @@ export default async function CombosIndexPage() {
         </div>
       </section>
 
-      {/* ── Combos por moto ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-14">
+      {/* ── Todos los combos ── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
         {combos.length === 0 ? (
           <p className="text-gray-500">Todavía no hay combos publicados. Vuelve pronto.</p>
         ) : (
-          groups.map((g) => (
-            <section key={g.label} aria-labelledby={`combos-${g.label}`}>
-              <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-gray-100 pb-3">
-                <h2 id={`combos-${g.label}`} className="text-xl sm:text-2xl font-bold text-gray-900">{g.label}</h2>
-                <span className="shrink-0 text-sm text-gray-400">
-                  {g.combos.length} {g.combos.length === 1 ? 'combo' : 'combos'}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {g.combos.map((c) => <ComboCard key={c.id} combo={c} />)}
-              </div>
-            </section>
-          ))
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {combos.map((c) => <ComboCard key={c.id} combo={c} />)}
+          </div>
         )}
       </div>
     </div>

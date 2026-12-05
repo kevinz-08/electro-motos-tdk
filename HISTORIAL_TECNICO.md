@@ -4,6 +4,14 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 210. /combos sin agrupar por moto
+
+**Qué se pidió:** que el índice de combos no los separe por moto, solo los muestre en general.
+- `apps/web/src/app/(store)/combos/page.tsx`: se quita `groupByModel` y los encabezados "Para <moto>" / "Combos generales";
+  todos los combos van en una sola cuadrícula (1/2/3 columnas). La tarjeta conserva el chip con la moto de cada combo.
+
+---
+
 ## 209. Combos: encabezado blanco, combos de ejemplo y migración aplicada
 
 **Qué se pidió:** fondo blanco en `/combos` (en vez de negro), agregar uno o dos combos y aplicar solo la migración de kits/combos.

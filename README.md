@@ -2430,7 +2430,7 @@ Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lectura
 
 **En la ficha** (`ProductReviewsSection`, justo antes de "Productos relacionados"):
 - Resumen: promedio, cantidad y barras por estrella.
-- Cards: **la foto va arriba, cuadrada y a todo el ancho de la card** (se amplía al tocarla; el visor muestra también la reseña completa); debajo estrellas, fecha, comentario (3 líneas con foto, 6 sin foto) y nombre público ("Carlos P.", primer nombre + inicial del apellido). Sin foto, la card es solo texto. En móvil, fila deslizable. Se muestran las 12 más recientes.
+- Cards: **recuadro cuadrado arriba en todas**: la foto a todo el ancho, o —sin foto— el comentario **centrado y más grande** (comillas, hasta 6 líneas), así todas tienen la misma forma. Debajo: estrellas, fecha, comentario en 2 líneas (solo si hay foto) y nombre público ("Carlos P.", primer nombre + inicial del apellido). Tocar el recuadro abre un visor con la foto (si hay) y la reseña completa. En móvil, fila deslizable donde **cada card se detiene centrada** (`snap-center` y relleno lateral calculado); en escritorio, cuadrícula de 3. Se muestran las 12 más recientes.
 - Tarjeta **"Deja una reseña de este producto"**: estrellas 1–5, nombre (2–60), correo, comentario (10–500 caracteres) y **una sola imagen** opcional (JPG/PNG/WEBP, máx. 5 MB) con vista previa. Sin reseñas dice "Sé el primero en opinar".
 - Las estrellas junto al precio y el `aggregateRating` del JSON-LD siguen exigiendo `reviewsMinCount` (CRO); las cards se ven desde la primera reseña.
 - "Recomiendan" (`recommendPercent`) ahora es el porcentaje de reseñas de 4 o 5 estrellas.

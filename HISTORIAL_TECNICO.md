@@ -4,6 +4,18 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 218. Cards de reseñas parejas y centradas en móvil
+
+**Problema:** con varias reseñas, en la fila deslizable todas se estiran a la altura de la que tiene foto; la de solo texto
+quedaba con un hueco grande y el texto pegado arriba. Las cards además se detenían alineadas a la izquierda.
+- `ReviewCards`: todas las cards llevan el recuadro cuadrado arriba; sin foto, el recuadro muestra el comentario centrado
+  (text-base/lg, comillas, `line-clamp-6`). Abajo: estrellas, fecha, comentario en 2 líneas solo si hay foto, nombre.
+- Móvil: `snap-center`, ancho `78vw` (máx. 320px) y relleno lateral `max(1rem, (100vw − min(78vw, 320px)) / 2)` para que
+  también la primera y la última queden centradas.
+- El visor se abre también sin foto y muestra la reseña completa.
+
+---
+
 ## 217. Cards de reseñas con la foto grande
 
 **Qué se pidió:** que la foto de la reseña ocupe más espacio y sea lo más notable; el texto solo debe poder leerse.

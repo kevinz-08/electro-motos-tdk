@@ -1,5 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common'
 import {
+  DuplicateIdentity,
+  IProductDuplicator,
   IProductRepository,
   PaginatedProducts,
   Product,
@@ -63,7 +65,7 @@ function toDomain(p: PrismaProductRow): Product {
 }
 
 @Injectable()
-export class PrismaProductRepository implements IProductRepository {
+export class PrismaProductRepository implements IProductRepository, IProductDuplicator {
   constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string): Promise<Product | null> {
@@ -231,5 +233,71 @@ export class PrismaProductRepository implements IProductRepository {
       orderBy: { deletedAt: 'desc' },
     })
     return items.map(toDomain)
+  }
+
+  async createDuplicate(sourceId: string, identity: DuplicateIdentity): Promise<Product | 'CONFLICT' | null> {
+    const src = await this.prisma.client.product.findFirst({
+      where: { id: sourceId, deletedAt: null },
+      include: {
+        compatible: true,
+        fitments: true,
+        oemReferences: true,
+        crossSells: true,
+        structuredDescription: { include: { benefits: true, compatibility: true } },
+      },
+    })
+    if (!src) return null
+
+    const desc = src.structuredDescription
+    try {
+      // Un solo create anidado: el producto y todas sus relaciones se escriben juntos o no
+      // se escribe nada. La unicidad de slug/sku la valida la BD (incluye la papelera).
+      const p = await this.prisma.client.product.create({
+        data: {
+          name: identity.name, slug: identity.slug, sku: identity.sku,
+          description: src.description,
+          price: src.price, compareAtPrice: src.compareAtPrice,
+          // La copia nace oculta, sin stock y sin prueba social: ventas y recomendaciones
+          // pertenecen al producto original.
+          stock: 0, isActive: false, soldCount: 0, storeRecommendations: 0,
+          images: src.images, categoryId: src.categoryId,
+          weightKg: src.weightKg, heightCm: src.heightCm,
+          widthCm: src.widthCm, lengthCm: src.lengthCm,
+          mpn: src.mpn, partBrand: src.partBrand, partType: src.partType,
+          warrantyMonths: src.warrantyMonths,
+          compatible: { create: src.compatible.map(({ brand, model, year }) => ({ brand, model, year })) },
+          // Sin verificar: una variante suele ser para otra moto, y un fitment verificado
+          // equivocado se publicaría en la ficha y en los hubs de modelo.
+          fitments: {
+            create: src.fitments.map(({ modelId, position, yearFrom, yearTo, notes, source }) => ({
+              modelId, position, yearFrom, yearTo, notes, source, verified: false,
+            })),
+          },
+          oemReferences: {
+            create: src.oemReferences.map(({ reference, normalized, manufacturer }) => ({ reference, normalized, manufacturer })),
+          },
+          crossSells: {
+            create: src.crossSells.map(({ relatedId, reason, order }) => ({ relatedId, reason, order })),
+          },
+          priceHistory: {
+            create: { price: src.price, compareAtPrice: src.compareAtPrice, source: 'ADMIN_CREATE' },
+          },
+          ...(desc && {
+            structuredDescription: {
+              create: {
+                generalDescription: desc.generalDescription,
+                benefits: { create: desc.benefits.map(({ title, body, order }) => ({ title, body, order })) },
+                compatibility: { create: desc.compatibility.map(({ body, order }) => ({ body, order })) },
+              },
+            },
+          }),
+        },
+        include: { compatible: true },
+      })
+      return toDomain(p)
+    } catch (e) {
+      if (isUniqueConstraintError(e)) return 'CONFLICT'
+      throw e
+    }
   }
 }

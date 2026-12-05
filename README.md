@@ -2358,3 +2358,18 @@ Rama `feat/catalogo-combos-resenas` (desde 2026-12-04). Se trabaja por fases; ca
 - **API:** `CreateProductDto` y `UpdateProductDto` rechazan más de 6 imágenes (`@ArrayMaxSize`).
 - **Admin (`ProductEditForm`):** se pueden subir hasta 6 imágenes (cuadrícula de 3 columnas: dos filas de 3).
 - **Ficha (`ProductImageGallery`):** muestra hasta 6. Las miniaturas van en una cuadrícula de 6 columnas que siempre cabe en el ancho del celular (cuadradas, se encogen si hace falta) y miden como máximo 80 px en escritorio.
+
+### 35.2 Duplicar productos
+
+Adaptado de `motek-ecommerce-web`. Sirve para crear variantes (otra moto, otra medida) sin volver a escribir todo.
+
+- **Dónde:** icono de copiar en cada fila de `/admin/productos` (al pasar el cursor) y botón **Duplicar** en la edición del producto. Un modal explica qué se copia antes de confirmar.
+- **Flujo:** `POST /admin/products/:id/duplicate` (`@Roles('ADMIN')`) → caso de uso `DuplicateProduct` → `PrismaProductRepository.createDuplicate()` (un solo `create` anidado: todo o nada). Al terminar se abre la edición de la copia con `?duplicado=1`, que muestra un aviso con lo pendiente.
+- **Identidad:** "Nombre (Copia)", `slug-copia`, `SKU-COPIA`; si ya existen, "(Copia 2)", `-copia-2`, `-COPIA-2`… (hasta 10 intentos). Duplicar una copia no encadena sufijos.
+
+| Se copia | Se reinicia | No se copia |
+|---|---|---|
+| descripción, descripción estructurada (texto general, beneficios, compatibilidad en texto), imágenes (mismas URLs de Cloudinary), categoría, precio y precio anterior, peso y medidas, `mpn`, `partBrand`, `partType`, `warrantyMonths`, referencias OEM, venta cruzada (sugerencias que hace este producto), compatibilidad antigua (`MotorcycleCompatibility`) | `isActive = false`, `stock = 0`, `soldCount = 0`, `storeRecommendations = 0`, una fila nueva en `ProductPriceHistory` (`ADMIN_CREATE`) | reseñas, pedidos, kits/combos que lo incluyen, fichas que lo sugieren |
+
+- **Fitments (compatibilidad verificada por modelo de moto):** se copian **sin verificar** (`verified = false`). Una variante suele ser para otra moto; así no se publica en la ficha ni en los hubs una compatibilidad equivocada. El admin los revisa en el editor de compatibilidades del mismo formulario.
+- **Imágenes compartidas:** borrar una imagen desde la copia solo la quita de la copia (no se borra de Cloudinary).

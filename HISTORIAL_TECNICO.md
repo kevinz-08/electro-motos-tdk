@@ -4,6 +4,21 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 205. Duplicar productos (portado desde motek-ecommerce-web)
+
+**Qué se pidió:** duplicar un producto con su descripción, imágenes, beneficios y demás datos.
+- **Dominio:** `shared/duplicateIdentity.ts` (`buildDuplicateIdentity`), `use-cases/products/DuplicateProduct.ts` (hasta 10 intentos ante
+  conflicto de slug/SKU) e interfaz `IProductDuplicator` en `IProductRepository.ts`. Tests copiados de motek (`DuplicateProduct.test.ts`).
+- **API:** `PrismaProductRepository.createDuplicate()` con un `create` anidado que, además de lo que copiaba motek, copia `mpn`,
+  `partBrand`, `partType`, `warrantyMonths`, `oemReferences`, `crossSells` y `fitments` (estos con `verified = false`); reinicia
+  `soldCount` y `storeRecommendations`. `POST /admin/products/:id/duplicate` en `AdminProductsController` (sin IndexNow: la copia es inactiva).
+- **Admin:** `DuplicateProductButton` (variantes `row` y `button`, modal propio con Escape y clic fuera) en la tabla de productos y en el
+  encabezado de la edición; aviso `?duplicado=1` en `/admin/productos/[id]`.
+- **Tests:** `duplicate-product.test.ts` (repositorio y controlador). Domain 443 tests, cobertura 95,7 % de líneas.
+- **Decisión:** los fitments se copian sin verificar (acordado con el cliente) en vez de omitirlos, para no reescribirlos en cada variante.
+
+---
+
 ## 204. Hasta 6 fotos por producto
 
 **Qué se pidió:** subir hasta 6 imágenes por producto (antes 4).

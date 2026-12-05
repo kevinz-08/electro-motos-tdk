@@ -4,6 +4,17 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 214. Paso 1 de la migración de reseñas aplicado
+
+- Aplicada en Neon `20261204200000_open_reviews_expand` (`prisma migrate deploy`). El paso 2 sigue en
+  `prisma/pending-migrations/` hasta desplegar el API y la web.
+- **Verificado en local:** la ficha `/producto/4-b5h` carga con "Reseñas de clientes" y el formulario; `POST /reviews` (API local)
+  publicó una reseña de prueba que apareció al instante como "Prueba C."; un segundo envío con el mismo correo devolvió 422
+  "Ya dejaste una reseña…". La reseña de prueba se borró y se revalidó la caché (en producción nunca se vio: el código publicado
+  solo muestra reseñas APPROVED y esta quedó PENDING por defecto).
+
+---
+
 ## 213. Migración de reseñas partida en dos (expansión y limpieza)
 
 **Qué se pidió:** separar la migración de reseñas en una que agrega lo nuevo y otra, posterior al despliegue, que borra lo viejo.

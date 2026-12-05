@@ -4,6 +4,16 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 217. Cards de reseñas con la foto grande
+
+**Qué se pidió:** que la foto de la reseña ocupe más espacio y sea lo más notable; el texto solo debe poder leerse.
+- `ReviewCards`: la foto pasa de miniatura de 56px junto al nombre a ocupar todo el ancho de la card, cuadrada, arriba
+  (`cloudinaryUrl(…, 'card')`, zoom suave al pasar el cursor). Debajo: estrellas + fecha, comentario (3 líneas con foto,
+  6 sin foto) y nombre. Las reseñas sin foto quedan como card de solo texto.
+- Visor ampliado: foto (60vh) y debajo la reseña completa (estrellas, nombre, comentario), ya que en la card va recortada.
+
+---
+
 ## 216. Mensajes de error claros al publicar una reseña
 
 **Qué se pidió:** al subir una reseña de prueba aparecía "Load Failed"; mostrar algo entendible para el cliente.

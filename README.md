@@ -2434,6 +2434,8 @@ Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lectura
 - Tarjeta **"Deja una reseña de este producto"**: estrellas 1–5, nombre (2–60), correo, comentario (10–500 caracteres) y **una sola imagen** opcional (JPG/PNG/WEBP, máx. 5 MB) con vista previa. Sin reseñas dice "Sé el primero en opinar".
 - Las estrellas junto al precio y el `aggregateRating` del JSON-LD siguen exigiendo `reviewsMinCount` (CRO); las cards se ven desde la primera reseña.
 - "Recomiendan" (`recommendPercent`) ahora es el porcentaje de reseñas de 4 o 5 estrellas.
+- **Errores del formulario:** sin conexión con el API o error del servidor → "Estamos teniendo problemas subiendo tu reseña, intenta nuevamente."; 429 → demasiados envíos; 413 → foto muy pesada; 403 → verificación (Turnstile) fallida; 404/422 → el mensaje del dominio (en español). Los 400 de la validación automática (en inglés) también van al mensaje genérico. `api-client` ya no muestra textos del navegador ("Load failed", "Failed to fetch"): cualquier error de red es "No pudimos conectarnos con el servidor. Revisa tu conexión e intenta nuevamente." y el detalle va a la consola.
+- **Probar desde el celular en desarrollo:** `NEXT_PUBLIC_API_URL=http://localhost:3001` apunta al propio teléfono. Usa la IP de la computadora (y agrega ese origen al CORS del API) o un túnel ngrok.
 
 **API:**
 - `POST /reviews` (público, multipart, campo `image`): valida con `SubmitProductReview` (dominio), comprueba el tipo real de la imagen (firma del archivo, no solo el `Content-Type`), la sube a Cloudinary (`h2r-online-store/reviews`, 1000 px) y revalida la caché de la tienda (tags `reviews` y `home`).

@@ -4,6 +4,18 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 216. Mensajes de error claros al publicar una reseña
+
+**Qué se pidió:** al subir una reseña de prueba aparecía "Load Failed"; mostrar algo entendible para el cliente.
+- **Causa:** "Load failed" es el error de red de Safari (la petición no llegó al API). Probando desde el iPhone en desarrollo,
+  `NEXT_PUBLIC_API_URL=http://localhost:3001` apunta al propio teléfono (o el origen es rechazado por CORS).
+- `lib/api-client.ts`: cualquier fallo de red devuelve "No pudimos conectarnos con el servidor. Revisa tu conexión e intenta
+  nuevamente." (antes: el texto del navegador, o "Verifica que la API esté corriendo"); el detalle se registra en consola.
+- `PublicReviewForm`: `submitErrorMessage()` → genérico "Estamos teniendo problemas subiendo tu reseña, intenta nuevamente."
+  para red, 5xx y 400 de validación automática; mensajes específicos para 429, 413 y 403; 404/422 muestran el mensaje del dominio.
+
+---
+
 ## 215. Sin zoom automático al escribir en iPhone
 
 **Qué se pidió:** en iPhone, al tocar los campos de la reseña (nombre, correo, comentario) la página se amplía y queda así.

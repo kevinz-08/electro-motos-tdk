@@ -25,7 +25,23 @@ import { TurnstileWidget, TURNSTILE_SITE_KEY } from './TurnstileWidget'
 
 const RATING_LABELS = ['', 'Muy malo', 'Malo', 'Regular', 'Bueno', 'Excelente'] as const
 
-const INPUT = 'w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-100'
+const UPLOAD_PROBLEM = 'Estamos teniendo problemas subiendo tu reseña, intenta nuevamente.'
+
+/**
+ * Mensaje para el cliente según la respuesta del API. Solo se muestran tal cual los errores
+ * del dominio (404/422: "ya dejaste una reseña con ese correo", etc.), redactados en español.
+ * Red caída (status 0, p. ej. "Load failed" en Safari), errores del servidor y los 400 de la
+ * validación automática de NestJS (en inglés) → mensaje genérico.
+ */
+function submitErrorMessage(status: number, error: string): string {
+  if (status === 429) return 'Enviaste varias reseñas seguidas. Intenta de nuevo en unos minutos.'
+  if (status === 413) return 'La foto es muy pesada. Elige una de máximo 5 MB.'
+  if (status === 403) return 'No pudimos verificar el envío. Recarga la página e intenta nuevamente.'
+  if ((status === 404 || status === 422) && typeof error === 'string' && error) return error
+  return UPLOAD_PROBLEM
+}
+
+const INPUT ='w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-100'
 
 export function PublicReviewForm({ productId, productName, isFirst }: { productId: string; productName: string; isFirst: boolean }) {
   const router = useRouter()
@@ -95,7 +111,7 @@ export function PublicReviewForm({ productId, productName, isFirst }: { productI
     setSending(false)
     setTurnstileReset((n) => n + 1)
     if (!res.ok) {
-      setError(res.status === 429 ? 'Enviaste varias reseñas seguidas. Intenta de nuevo en unos minutos.' : res.error)
+      setError(submitErrorMessage(res.status, res.error))
       return
     }
     setDone(true)

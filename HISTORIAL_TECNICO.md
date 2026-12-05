@@ -4,6 +4,14 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 211. Sello "Ahorras X%" de los combos igual al de las tarjetas de producto
+
+**Qué se pidió:** mismo color y ubicación que el descuento de las cards normales (tamaño y texto se mantienen).
+- `ComboCard` y `/combos/[slug]`: de negro con texto sky-300 arriba a la izquierda a `bg-sky-500` con texto blanco y
+  `shadow-sm`, arriba a la derecha (como `ProductCard`).
+
+---
+
 ## 210. /combos sin agrupar por moto
 
 **Qué se pidió:** que el índice de combos no los separe por moto, solo los muestre en general.

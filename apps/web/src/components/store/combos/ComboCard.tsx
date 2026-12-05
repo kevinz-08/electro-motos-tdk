@@ -45,7 +45,7 @@ export function ComboCard({ combo, className = '' }: { combo: KitSummary; classN
           </div>
         )}
         {percent > 0 && (
-          <span className="absolute left-3 top-3 rounded-full bg-black px-3 py-1 text-xs font-black text-sky-300 shadow">
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-sky-500 px-3 py-1 text-xs font-black text-white shadow-sm">
             Ahorras {percent}%
           </span>
         )}

@@ -129,7 +129,7 @@ export default async function ComboPage({ params }: PageProps) {
               </div>
             )}
             {percent > 0 && (
-              <span className="absolute left-4 top-4 rounded-full bg-black px-3.5 py-1.5 text-sm font-black text-sky-300 shadow">
+              <span className="absolute right-4 top-4 rounded-full bg-sky-500 px-3.5 py-1.5 text-sm font-black text-white shadow-sm">
                 Ahorras {percent}%
               </span>
             )}

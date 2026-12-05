@@ -2391,7 +2391,7 @@ Adaptado de `motek-ecommerce-web`. Sirve para crear variantes (otra moto, otra m
 
 - **Diseño de combos (referencia inicial, se ajusta sobre la marcha):**
   - `/combos`: encabezado blanco con los 3 pasos (elige tu moto → llévalo completo → ahorra al pagar) y **todos los combos en una sola cuadrícula** (sin separar por moto; cada tarjeta muestra su moto en un chip).
-  - `ComboCard`: imagen del combo o mosaico 2×2 con las fotos de sus productos, sello "Ahorras X%", chip de la moto, piezas y **partes de la moto que cubre** (categorías de sus productos), precio tachado/final y "Agregar combo".
+  - `ComboCard`: imagen del combo o mosaico 2×2 con las fotos de sus productos, sello "Ahorras X%" (mismo color y ubicación que el descuento de las tarjetas de producto: azul `sky-500`, esquina superior derecha), chip de la moto, piezas y **partes de la moto que cubre** (categorías de sus productos), precio tachado/final y "Agregar combo".
   - `/combos/[slug]`: imagen o mosaico, chip de la moto, comparación **"por separado vs. combo"** con el ahorro, botón grande, sellos de confianza, sección **"Qué incluye, parte por parte"** (productos agrupados por categoría) y "Otros combos" (primero los de la misma moto).
   - Home: sección "Combos para tu moto" (hasta 3) debajo de los kits, solo si hay combos visibles. Navbar y Footer con el enlace "Combos".
 - Un slug es único entre kits **y** combos. Si se abre un kit por `/combos/...` (o al revés) se redirige a su ruta correcta.

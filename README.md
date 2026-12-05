@@ -2443,3 +2443,7 @@ Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lectura
 **Admin `/admin/resenas`:** todas las reseñas publicadas (más recientes primero) con producto, estrellas, nombre, correo, comentario e imagen; filtro por estrellas y búsqueda por producto; botón **Borrar** con confirmación.
 
 **Turnstile (pendiente del cliente):** crear el widget en Cloudflare (gratis), y configurar `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel) y `TURNSTILE_SECRET_KEY` (Cloud Run).
+
+### 35.5 Sin zoom al escribir en iPhone
+
+Safari en iOS hace zoom al tocar un campo con letra de menos de 16 px y lo deja ampliado al salir. En `globals.css`, una regla dentro de `@supports (-webkit-touch-callout: none)` (solo iOS) fija 16 px en `input` de texto, `select` y `textarea` de toda la tienda y el admin (reseñas, checkout, búsqueda, etc.). En Android y escritorio no cambia nada. No se usa `maximum-scale` en el viewport: el zoom con los dedos sigue funcionando.

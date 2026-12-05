@@ -4,6 +4,16 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 215. Sin zoom automático al escribir en iPhone
+
+**Qué se pidió:** en iPhone, al tocar los campos de la reseña (nombre, correo, comentario) la página se amplía y queda así.
+- **Causa:** Safari iOS hace zoom en campos con `font-size` < 16px (el formulario usa `text-sm`, 14px).
+- **Cambio:** `apps/web/src/app/globals.css`: regla solo para iOS (`@supports (-webkit-touch-callout: none)`) que fija 16px en
+  inputs de texto, `select` y `textarea` de todo el sitio (también corrige checkout y demás formularios). No se tocó el viewport
+  (`maximum-scale` impediría ampliar con los dedos).
+
+---
+
 ## 214. Paso 1 de la migración de reseñas aplicado
 
 - Aplicada en Neon `20261204200000_open_reviews_expand` (`prisma migrate deploy`). El paso 2 sigue en

@@ -35,12 +35,29 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useSession } from 'next-auth/react'
-import { Product } from '@h2r/domain'
+import { computeBundleDiscount, type AppliedBundle, type KitKind, type Product } from '@h2r/domain'
 import type { CityOption } from '@/components/checkout/CitySelector'
 
 /** Representa un ítem dentro del carrito con su producto y cantidad */
 export interface CartItem {
   product: Product
+  quantity: number
+}
+
+/**
+ * Kit o combo agregado con "Agregar al carrito" (README §35.3). Los productos van como
+ * líneas normales en `items`; esto solo recuerda el kit para mostrar y cobrar su descuento.
+ * El servidor recalcula el descuento con la BD: aquí se usa para mostrarlo.
+ */
+export interface CartBundle {
+  kitId: string
+  name: string
+  slug: string
+  kind: KitKind
+  /** Descuento por unidad de kit, en centavos COP (el vigente al agregarlo). */
+  discountCents: number
+  items: Array<{ productId: string; quantity: number }>
+  /** Cuántas veces se agregó. */
   quantity: number
 }
 
@@ -74,7 +91,19 @@ interface CartStore {
   /** Vacía el carrito completamente */
   clearCart: () => void
 
-  /** Calcula el total del carrito en centavos COP */
+  /** Kits/combos agregados (ver CartBundle). */
+  bundles: CartBundle[]
+
+  /** Agrega todos los productos de un kit/combo y lo recuerda para su descuento. */
+  addBundle: (bundle: Omit<CartBundle, 'quantity'>, products: Array<{ product: Product; quantity: number }>) => void
+
+  /** Kits/combos completos en el carrito con su descuento (mismo cálculo que el servidor). */
+  appliedBundles: () => AppliedBundle[]
+
+  /** Descuento de kits/combos completos, en centavos COP. */
+  bundleDiscount: () => number
+
+  /** Subtotal del carrito (precio × cantidad, sin descuentos) en centavos COP */
   total: () => number
 
   /** Retorna el número total de unidades en el carrito (suma de todas las cantidades) */
@@ -88,6 +117,17 @@ interface CartStore {
 
   /** Actualiza la ciudad de envío seleccionada (o la limpia con null). */
   setSelectedCity: (city: CityOption | null) => void
+}
+
+/** Descuento de los kits/combos del carrito con la función del dominio (la misma que cobra el servidor). */
+function discountFor(items: CartItem[], bundles: CartBundle[]) {
+  return computeBundleDiscount(
+    items.map((i) => ({ productId: i.product.id, quantity: i.quantity, price: i.product.price })),
+    bundles.map((b) => ({ kitId: b.kitId, quantity: b.quantity })),
+    bundles.map((b) => ({
+      id: b.kitId, name: b.name, kind: b.kind, discountCents: b.discountCents, isActive: true, items: b.items,
+    })),
+  )
 }
 
 /**
@@ -108,8 +148,25 @@ const stores: Record<string, ReturnType<typeof createCartStore>> = {}
 function createCartStore(storageKey: string) {
   return create<CartStore>()(
     persist(
-      (set, get) => ({
+      (set, get) => {
+        /**
+         * Tras quitar o reducir productos, cada kit queda con las unidades que todavía están
+         * completas: si el cliente rompe el combo, el descuento desaparece y no vuelve solo.
+         */
+        const pruneBundles = () => {
+          const { items, bundles } = get()
+          if (bundles.length === 0) return
+          const applied = discountFor(items, bundles).applied
+          const kept = bundles.flatMap((b) => {
+            const q = applied.find((a) => a.kitId === b.kitId)?.quantity ?? 0
+            return q > 0 ? [{ ...b, quantity: q }] : []
+          })
+          set({ bundles: kept })
+        }
+
+        return {
         items: [],
+        bundles: [],
 
         addItem: (product, quantity = 1) => {
           set((state) => {
@@ -133,6 +190,7 @@ function createCartStore(storageKey: string) {
           set((state) => ({
             items: state.items.filter((i) => i.product.id !== productId),
           }))
+          pruneBundles()
         },
 
         updateQuantity: (productId, quantity) => {
@@ -146,9 +204,26 @@ function createCartStore(storageKey: string) {
               i.product.id === productId ? { ...i, quantity } : i,
             ),
           }))
+          pruneBundles()
         },
 
-        clearCart: () => set({ items: [] }),
+        clearCart: () => set({ items: [], bundles: [] }),
+
+        addBundle: (bundle, products) => {
+          for (const { product, quantity } of products) get().addItem(product, quantity)
+          set((state) => {
+            const existing = state.bundles.find((b) => b.kitId === bundle.kitId)
+            return {
+              bundles: existing
+                ? state.bundles.map((b) => (b.kitId === bundle.kitId ? { ...bundle, quantity: b.quantity + 1 } : b))
+                : [...state.bundles, { ...bundle, quantity: 1 }],
+            }
+          })
+        },
+
+        appliedBundles: () => discountFor(get().items, get().bundles).applied,
+
+        bundleDiscount: () => discountFor(get().items, get().bundles).discountTotal,
 
         // Total = suma de (precio unitario × cantidad) para cada ítem, en centavos COP
         total: () => get().items.reduce((acc, i) => acc + i.product.price * i.quantity, 0),
@@ -158,7 +233,8 @@ function createCartStore(storageKey: string) {
 
         selectedCity: null,
         setSelectedCity: (city) => set({ selectedCity: city }),
-      }),
+        }
+      },
       {
         name: storageKey, // Clave única en localStorage para este usuario
       },
@@ -214,6 +290,16 @@ export function mergeGuestCartInto(userId: string): void {
   const user = stores[userKey].getState()
   for (const { product, quantity } of guest.items) {
     user.addItem(product, quantity)
+  }
+  // Los kits del carrito de invitado se suman a los del usuario (las unidades ya se movieron arriba).
+  if (guest.bundles.length > 0) {
+    const merged = [...user.bundles]
+    for (const b of guest.bundles) {
+      const i = merged.findIndex((m) => m.kitId === b.kitId)
+      if (i >= 0) merged[i] = { ...merged[i]!, quantity: merged[i]!.quantity + b.quantity }
+      else merged.push(b)
+    }
+    stores[userKey].setState({ bundles: merged })
   }
   if (!user.selectedCity && guest.selectedCity) user.setSelectedCity(guest.selectedCity)
   guest.clearCart()

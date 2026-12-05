@@ -5,7 +5,8 @@
  * kits visibles (activos, con disponibilidad); un kit sin stock responde 404 en
  * vez de quedar indexado sin poder comprarse.
  */
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { kitPath } from '@h2r/domain'
 import Link from 'next/link'
 import Image from 'next/image'
 import type { Metadata } from 'next'
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   } catch {
     /* sin la tabla aún: se trata como "no encontrado" */
   }
-  if (!kit) return { title: 'Kit no encontrado', robots: NOINDEX_FOLLOW }
+  if (!kit || kit.kind !== 'KIT') return { title: 'Kit no encontrado', robots: NOINDEX_FOLLOW }
 
   const items = kit.items.map((i) => i.name).join(', ')
   return {
@@ -68,6 +69,8 @@ export default async function KitPage({ params }: PageProps) {
     console.error('[kits] no se pudo leer el kit', e)
   }
   if (!kit) notFound()
+  // Un combo abierto por /kits/... va a su ruta: una sola URL por contenido.
+  if (kit.kind !== 'KIT') permanentRedirect(kitPath(kit.kind, kit.slug))
 
   const images = kit.items.flatMap((i) => (i.image ? [cloudinaryUrl(i.image, 'detail')] : []))
 

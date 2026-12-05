@@ -31,10 +31,11 @@ import { FAQ } from '@/components/store/FAQ'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { faqPageJsonLd } from '@/lib/structured-data'
 import { buildFaqItems } from '@/lib/faq'
+import { ComboCard } from '@/components/store/combos/ComboCard'
 import { getCachedFeaturedProducts, getCachedHomeCategories, getCachedHeroBanners, getCachedPromoModal, getCachedCroSettings, getCachedStoreFacts, getCachedAllVisibleKits } from '@/lib/cache'
 
 export default async function HomePage() {
-  const [featuredProducts, categories, heroBanners, promo, cro, facts, allKits] = await Promise.all([
+  const [featuredProducts, categories, heroBanners, promo, cro, facts, allKits, allCombos] = await Promise.all([
     getCachedFeaturedProducts(),
     getCachedHomeCategories(),
     getCachedHeroBanners(),
@@ -46,8 +47,13 @@ export default async function HomePage() {
       console.error('[home] no se pudieron leer los kits', e)
       return []
     }),
+    getCachedAllVisibleKits('COMBO').catch((e) => {
+      console.error('[home] no se pudieron leer los combos', e)
+      return []
+    }),
   ])
   const homeKits = allKits.slice(0, 4)
+  const homeCombos = allCombos.slice(0, 3)
   const faqItems = buildFaqItems({
     freeShippingThreshold: cro.freeShippingThreshold,
     cutoffHour: cro.shippingCutoffHour,
@@ -155,6 +161,36 @@ export default async function HomePage() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 5b. Combos (README §35.3) — solo si hay combos visibles */}
+      {homeCombos.length > 0 && (
+        <section className="py-12 md:py-20 px-4 bg-white border-t border-gray-100">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex items-end justify-between mb-6 md:mb-10">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-600">Ahorra por partes</p>
+                <h2 className="mt-1 text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">Combos para tu moto</h2>
+                <p className="text-gray-500 mt-2 text-sm">Repuestos para distintas partes de una misma moto, con descuento por llevarlos juntos</p>
+              </div>
+              <Link href="/combos" className="hidden sm:inline-flex items-center gap-1 text-sky-600 font-semibold hover:text-sky-700 text-sm transition-colors">
+                Ver todos los combos →
+              </Link>
+            </div>
+            <AutoScrollRow className="md:grid md:grid-cols-3 md:gap-5">
+              {homeCombos.map((combo) => (
+                <div key={combo.id} className="relative shrink-0 snap-start w-[80vw] max-w-[340px] md:w-auto md:max-w-none [&>*]:h-full">
+                  <ComboCard combo={combo} />
+                </div>
+              ))}
+            </AutoScrollRow>
+            <div className="mt-6 text-center sm:hidden">
+              <Link href="/combos" className="inline-flex items-center gap-1 text-sky-600 font-semibold hover:text-sky-700 text-sm transition-colors">
+                Ver todos los combos →
               </Link>
             </div>
           </div>

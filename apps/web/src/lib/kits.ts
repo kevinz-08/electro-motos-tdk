@@ -14,6 +14,7 @@ import {
   computeKitAvailability,
   computeKitPrice,
   isKitVisible,
+  type KitKind,
   type KitModelRef,
 } from '@h2r/domain'
 
@@ -31,6 +32,7 @@ const KIT_ITEM_SELECT = {
       isActive: true,
       deletedAt: true,
       images: true,
+      category: { select: { name: true } },
       fitments: {
         where: { verified: true },
         select: {
@@ -43,6 +45,11 @@ const KIT_ITEM_SELECT = {
   },
 } as const
 
+const KIT_INCLUDE = {
+  items: { orderBy: { order: 'asc' as const }, select: KIT_ITEM_SELECT },
+  model: { select: { name: true, brand: { select: { name: true } } } },
+}
+
 /** Un producto dentro de un kit, ya listo para pintar y para agregar al carrito. */
 export interface KitItemSummary {
   productId: string
@@ -53,6 +60,8 @@ export interface KitItemSummary {
   stock: number
   quantity: number
   image: string | null
+  /** Categoría del producto. En los combos agrupa los productos por parte de la moto. */
+  categoryName: string | null
   models: KitModelRef[]
 }
 
@@ -60,8 +69,12 @@ export interface KitSummary {
   id: string
   name: string
   slug: string
+  /** KIT (/kits) o COMBO (/combos). */
+  kind: KitKind
   description: string | null
   modelId: string | null
+  /** "Bajaj Pulsar NS200" si el kit/combo está asociado a una moto. */
+  modelLabel: string | null
   itemsTotal: number
   discountCents: number
   price: number
@@ -79,14 +92,16 @@ export interface KitSummary {
 }
 
 function toSummary(kit: {
-  id: string; name: string; slug: string; description: string | null; discountCents: number
+  id: string; name: string; slug: string; kind: KitKind; description: string | null; discountCents: number
   modelId: string | null; isActive: boolean; deletedAt: Date | null
+  model?: { name: string; brand: { name: string } } | null
   desktopImageUrl: string | null; mobileImageUrl: string | null
   items: Array<{
     quantity: number
     product: {
       id: string; name: string; slug: string; sku: string; price: number; stock: number
       isActive: boolean; deletedAt: Date | null; images: string[]
+      category: { name: string } | null
       fitments: Array<{ yearFrom: number | null; yearTo: number | null; model: { slug: string; brand: { slug: string } } }>
     }
   }>
@@ -103,8 +118,10 @@ function toSummary(kit: {
     id: kit.id,
     name: kit.name,
     slug: kit.slug,
+    kind: kit.kind,
     description: kit.description,
     modelId: kit.modelId,
+    modelLabel: kit.model ? `${kit.model.brand.name} ${kit.model.name}` : null,
     itemsTotal,
     discountCents: kit.discountCents,
     price: computeKitPrice(itemsTotal, kit.discountCents),
@@ -121,6 +138,7 @@ function toSummary(kit: {
       stock: i.product.stock,
       quantity: i.quantity,
       image: i.product.images[0] ?? null,
+      categoryName: i.product.category?.name ?? null,
       models: i.product.fitments.map((f) => ({
         brandSlug: f.model.brand.slug,
         modelSlug: f.model.slug,
@@ -131,12 +149,12 @@ function toSummary(kit: {
   }
 }
 
-/** Kits visibles asociados a un modelo de moto, para su hub. */
+/** Kits y combos visibles asociados a un modelo de moto, para su hub. */
 export async function findKitsByModel(modelId: string): Promise<KitSummary[]> {
   const kits = await prisma.kit.findMany({
     where: { modelId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
-    include: { items: { orderBy: { order: 'asc' }, select: KIT_ITEM_SELECT } },
+    include: KIT_INCLUDE,
   })
   return kits.flatMap((k) => {
     const s = toSummary(k)
@@ -144,21 +162,24 @@ export async function findKitsByModel(modelId: string): Promise<KitSummary[]> {
   })
 }
 
-/** Un kit por su slug, para `/kits/[slug]`. `null` si no existe o no está visible. */
+/**
+ * Un kit o combo por su slug, para `/kits/[slug]` y `/combos/[slug]`. `null` si no existe o no
+ * está visible. La página compara `kind` con su ruta y redirige si no coincide.
+ */
 export async function findKitBySlug(slug: string): Promise<KitSummary | null> {
   const kit = await prisma.kit.findUnique({
     where: { slug },
-    include: { items: { orderBy: { order: 'asc' }, select: KIT_ITEM_SELECT } },
+    include: KIT_INCLUDE,
   })
   return kit ? toSummary(kit) : null
 }
 
-/** Todos los kits visibles, para `/kits` y `sitemap-kits.xml`. */
-export async function findAllVisibleKits(): Promise<KitSummary[]> {
+/** Todos los kits (o combos) visibles, para `/kits`, `/combos` y sus sitemaps. */
+export async function findAllVisibleKits(kind: KitKind = 'KIT'): Promise<KitSummary[]> {
   const kits = await prisma.kit.findMany({
-    where: { deletedAt: null, isActive: true },
+    where: { deletedAt: null, isActive: true, kind },
     orderBy: { createdAt: 'desc' },
-    include: { items: { orderBy: { order: 'asc' }, select: KIT_ITEM_SELECT } },
+    include: KIT_INCLUDE,
   })
   return kits.flatMap((k) => {
     const s = toSummary(k)
@@ -166,14 +187,14 @@ export async function findAllVisibleKits(): Promise<KitSummary[]> {
   })
 }
 
-/** Nombre y slug de los kits visibles que incluyen este producto — mención en la ficha. */
-export async function findKitsContainingProduct(productId: string): Promise<Array<{ name: string; slug: string }>> {
+/** Nombre, slug y tipo de los kits/combos visibles que incluyen este producto — mención en la ficha. */
+export async function findKitsContainingProduct(productId: string): Promise<Array<{ name: string; slug: string; kind: KitKind }>> {
   const kits = await prisma.kit.findMany({
     where: { deletedAt: null, isActive: true, items: { some: { productId } } },
-    include: { items: { orderBy: { order: 'asc' }, select: KIT_ITEM_SELECT } },
+    include: KIT_INCLUDE,
   })
   return kits.flatMap((k) => {
     const s = toSummary(k)
-    return s ? [{ name: s.name, slug: s.slug }] : []
+    return s ? [{ name: s.name, slug: s.slug, kind: s.kind }] : []
   })
 }

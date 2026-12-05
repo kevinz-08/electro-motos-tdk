@@ -80,7 +80,7 @@ function formatCOP(cents: number): string {
 export function CheckoutForm({ userEmail, codEnabled, codDepositCents, shippingOnlineEnabled }: CheckoutFormProps) {
   const { data: session } = useSession()
   const router = useRouter()
-  const { items, total, selectedCity, setSelectedCity } = useCart()
+  const { items, total, selectedCity, setSelectedCity, bundles, appliedBundles } = useCart()
   const [step, setStep] = useState<'shipping' | 'payment'>('shipping')
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('HOME_DELIVERY')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('WOMPI')
@@ -125,7 +125,11 @@ export function CheckoutForm({ userEmail, codEnabled, codDepositCents, shippingO
     businessName: '',
   })
 
-  const cartTotal = total()
+  // Descuento de kits/combos completos (README §35.3). CreateOrder lo recalcula con la BD.
+  const bundleLines = appliedBundles()
+  const bundleDiscount = bundleLines.reduce((acc, b) => acc + b.quantity * b.discountPerUnit, 0)
+  // Productos ya con el descuento de kits: es lo que entra a `total` en el servidor.
+  const cartTotal = total() - bundleDiscount
   const shippingItems = items.map((i) => ({ productId: i.product.id, quantity: i.quantity }))
   const quotePaymentMethod = paymentMethod === 'COD' ? 'COD' : 'EXTERNAL_PAYMENT'
   // Retiro en tienda: no hay nada que cotizar — se pasa `null` para que el hook
@@ -231,6 +235,7 @@ export function CheckoutForm({ userEmail, codEnabled, codDepositCents, shippingO
 
       const orderRes = await client.post<CreateOrderResponse>('/orders', {
         items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
+        ...(bundles.length > 0 && { bundles: bundles.map((b) => ({ kitId: b.kitId, quantity: b.quantity })) }),
         shippingAddress,
         deliveryMethod,
         buyer: {
@@ -815,6 +820,14 @@ export function CheckoutForm({ userEmail, codEnabled, codDepositCents, shippingO
                 <span className="font-semibold">-{formatCOP(cartSavings(items))}</span>
               </div>
             )}
+            {bundleLines.map((b) => (
+              <div key={b.kitId} className="flex justify-between gap-2 text-sm text-emerald-700">
+                <span className="font-medium line-clamp-1">
+                  Descuento {b.kind === 'COMBO' ? 'combo' : 'kit'}: {b.name}{b.quantity > 1 && ` ×${b.quantity}`}
+                </span>
+                <span className="font-semibold shrink-0">-{formatCOP(b.quantity * b.discountPerUnit)}</span>
+              </div>
+            ))}
             {appliedCoupon && (
               <div className="flex justify-between text-sm text-green-700">
                 <span className="font-medium">Descuento ({appliedCoupon.code})</span>

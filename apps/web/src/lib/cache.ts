@@ -44,6 +44,7 @@ import {
   CRO_SETTING_KEYS,
   parseCroSettings,
   summarizeReviews,
+  type KitKind,
 } from '@h2r/domain'
 import { CACHE_TAGS, productTag } from './cache-tags'
 import { installedMotorcycleLabel, installedMotorcycleLine } from './review-motorcycle'
@@ -475,7 +476,7 @@ export const getCachedKitBySlug = cached(
 )
 
 export const getCachedAllVisibleKits = cached(
-  async () => findAllVisibleKits(),
+  async (kind: KitKind = 'KIT') => findAllVisibleKits(kind),
   'kits-all-visible',
   KIT_CACHE_TAGS,
 )

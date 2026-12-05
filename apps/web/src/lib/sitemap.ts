@@ -12,6 +12,7 @@
  *   /sitemap-productos.xml    una URL por producto activo
  *   /sitemap-modelos.xml      hubs de modelo y sus categorías (Fase 2)
  *   /sitemap-kits.xml         kits visibles (Fase 4 ítem 8)
+ *   /sitemap-combos.xml       combos visibles (README §35.3)
  *   /sitemap-guias.xml        guías de mantenimiento publicadas y páginas de sus revisores (Fase 5)
  *
  * Cuando existan las guías (Fase 5) se añaden como un segmento nuevo sin tocar
@@ -31,6 +32,7 @@ import { unstable_cache } from 'next/cache'
 import { prisma } from '@h2r/database'
 import { absoluteUrl } from '@/lib/seo'
 import { getCachedModelHub, getCachedPublishableModels, getCachedAllVisibleKits, getCachedPublishedGuideEntries, getCachedPublishedPriceIndex } from '@/lib/cache'
+import { kitPath, type KitKind } from '@h2r/domain'
 import { PRICE_INDEX_PATH } from '@/lib/price-index'
 import { CACHE_TAGS } from '@/lib/cache-tags'
 
@@ -49,6 +51,8 @@ export function getStaticEntries(): SitemapEntry[] {
   return [
     { url: absoluteUrl('/'), changeFrequency: 'daily', priority: 1.0 },
     { url: absoluteUrl('/catalogo'), changeFrequency: 'daily', priority: 0.9 },
+    { url: absoluteUrl('/kits'), changeFrequency: 'weekly', priority: 0.7 },
+    { url: absoluteUrl('/combos'), changeFrequency: 'weekly', priority: 0.7 },
     { url: absoluteUrl('/contacto'), changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteUrl('/sobre-nosotros'), changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteUrl('/por-que-comprar-en-h2r'), changeFrequency: 'monthly', priority: 0.5 },
@@ -158,13 +162,13 @@ function escapeXml(value: string): string {
 const toW3C = (date: Date | string) => new Date(date).toISOString()
 
 /**
- * Kits visibles (docs/seo/plan-kits.md). Un kit sin disponibilidad no entra —
+ * Kits (o combos, README §35.3) visibles (docs/seo/plan-kits.md). Un kit sin disponibilidad no entra —
  * misma regla que los hubs de modelo: lo que no se publica, no se anuncia.
  */
-export async function getKitEntries(): Promise<SitemapEntry[]> {
-  const kits = await getCachedAllVisibleKits()
+export async function getKitEntries(kind: KitKind = 'KIT'): Promise<SitemapEntry[]> {
+  const kits = await getCachedAllVisibleKits(kind)
   return kits.map((k) => ({
-    url: absoluteUrl(`/kits/${k.slug}`),
+    url: absoluteUrl(kitPath(kind, k.slug)),
     changeFrequency: 'weekly' as const,
     priority: 0.6,
   }))

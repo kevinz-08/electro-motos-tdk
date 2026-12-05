@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { href: '/catalogo?category=accesorios', label: 'Accesorios' },
   { href: '/repuestos', label: 'Repuestos por moto' },
   { href: '/kits', label: 'Kits' },
+  { href: '/combos', label: 'Combos' },
   { href: '/guias', label: 'Guías de mantenimiento' },
 ]
 

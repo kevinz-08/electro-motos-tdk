@@ -4,63 +4,27 @@
  * Tarjeta de un kit (docs/seo/plan-kits.md). La usan el hub de modelo, `/kits`
  * y `/kits/[slug]`.
  *
- * "Agregar kit al carrito" recorre sus productos y llama a `addItem()` una vez
- * por cada uno, con la cantidad definida en el kit — nunca un "ítem de carrito
- * tipo kit": el checkout, el stock y el pago siguen viendo productos normales.
+ * "Agregar kit al carrito" (useAddKitToCart) agrega sus productos como líneas normales
+ * y recuerda el kit en el carrito para cobrar su descuento (README §35.3). Sirve
+ * también para combos (enlaces y textos según `kit.kind`).
  */
 import Link from 'next/link'
 import Image from 'next/image'
-import { toast } from 'sonner'
-import type { Product } from '@h2r/domain'
-import { useCart } from '@/lib/cart'
+import { kitPath } from '@h2r/domain'
 import { cloudinaryUrl } from '@/lib/cloudinary'
-import { toPesos, track } from '@/lib/analytics'
+import { useAddKitToCart } from '@/lib/use-add-kit-to-cart'
 import { PriceTag } from '@/components/store/PriceTag'
 import type { KitSummary } from '@/lib/kits'
 
-/** El carrito guarda el producto completo; una fila de kit trae solo lo necesario. */
-function toCartProduct(item: KitSummary['items'][number]): Product {
-  return {
-    id: item.productId,
-    name: item.name,
-    slug: item.slug,
-    description: '',
-    price: item.price,
-    compareAtPrice: null,
-    stock: item.stock,
-    sku: item.sku,
-    images: item.image ? [item.image] : [],
-    isActive: true,
-    weightKg: null,
-    heightCm: null,
-    widthCm: null,
-    lengthCm: null,
-    categoryId: '',
-    createdAt: new Date(0),
-    updatedAt: new Date(0),
-  }
-}
-
 export function KitCard({ kit, className = '' }: { kit: KitSummary; className?: string }) {
-  const { addItem } = useCart()
+  const addKit = useAddKitToCart()
   const hasDiscount = kit.discountCents > 0
-
-  const handleAdd = () => {
-    for (const item of kit.items) addItem(toCartProduct(item), item.quantity)
-    track('add_to_cart', {
-      currency: 'COP',
-      value: toPesos(kit.price),
-      items: kit.items.map((i) => ({
-        item_id: i.sku, item_name: i.name, price: toPesos(i.price), quantity: i.quantity, item_list_name: 'kit',
-      })),
-    })
-    toast.success('Kit agregado al carrito', { description: kit.name })
-  }
+  const href = kitPath(kit.kind, kit.slug)
 
   return (
     <div className={`rounded-2xl border border-gray-200 p-5 flex flex-col ${className}`}>
       {kit.imageDesktop && (
-        <Link href={`/kits/${kit.slug}`} tabIndex={-1} aria-hidden className="relative mb-4 block aspect-[16/9] overflow-hidden rounded-xl bg-gray-50">
+        <Link href={href} tabIndex={-1} aria-hidden className="relative mb-4 block aspect-[16/9] overflow-hidden rounded-xl bg-gray-50">
           <picture>
             <source media="(min-width: 768px)" srcSet={cloudinaryUrl(kit.imageDesktop, 'card')} />
             <img
@@ -72,7 +36,7 @@ export function KitCard({ kit, className = '' }: { kit: KitSummary; className?: 
           </picture>
         </Link>
       )}
-      <Link href={`/kits/${kit.slug}`} className="font-bold text-gray-900 hover:text-sky-600 leading-snug">
+      <Link href={href} className="font-bold text-gray-900 hover:text-sky-600 leading-snug">
         {kit.name}
       </Link>
       {kit.description && <p className="mt-1 text-sm text-gray-500 line-clamp-2">{kit.description}</p>}
@@ -99,10 +63,10 @@ export function KitCard({ kit, className = '' }: { kit: KitSummary; className?: 
         </div>
         <button
           type="button"
-          onClick={handleAdd}
+          onClick={() => addKit(kit)}
           className="shrink-0 rounded-xl bg-sky-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-sky-500 hover:text-white active:scale-95 transition-all"
         >
-          Agregar kit
+          {kit.kind === 'COMBO' ? 'Agregar combo' : 'Agregar kit'}
         </button>
       </div>
     </div>

@@ -25,7 +25,7 @@ function formatCOP(cents: number): string {
 }
 
 export function CartView({ freeShippingThreshold }: { freeShippingThreshold: number }) {
-  const { items, removeItem, updateQuantity, clearCart, selectedCity, setSelectedCity } = useCart()
+  const { items, removeItem, updateQuantity, clearCart, selectedCity, setSelectedCity, appliedBundles } = useCart()
   const [showConfirm, setShowConfirm] = useState(false)
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteResult | null>(null)
 
@@ -33,7 +33,10 @@ export function CartView({ freeShippingThreshold }: { freeShippingThreshold: num
   const savings    = cartSavings(items)
   const itemsCount = items.reduce((acc, i) => acc + i.quantity, 0)
   const shippingCost = shippingQuote && !shippingQuote.freeShipping ? shippingQuote.quotedShippingTotal : 0
-  const estimatedTotal = cartTotal + shippingCost
+  // Descuento de kits/combos completos (README §35.3): se cobra; el servidor lo recalcula con la BD.
+  const bundles = appliedBundles()
+  const bundleDiscount = bundles.reduce((acc, b) => acc + b.quantity * b.discountPerUnit, 0)
+  const estimatedTotal = cartTotal - bundleDiscount + shippingCost
 
   // ── Carrito vacío ─────────────────────────────────────────────────────────
   if (items.length === 0) {
@@ -215,6 +218,20 @@ export function CartView({ freeShippingThreshold }: { freeShippingThreshold: num
                   </div>
                 ))}
               </div>
+
+              {bundles.length > 0 && (
+                <div className="space-y-1.5 mb-4" aria-label="Descuentos de kits y combos">
+                  {bundles.map((b) => (
+                    <div key={b.kitId} className="flex justify-between gap-2 text-sm font-semibold text-emerald-700">
+                      <span className="line-clamp-1">
+                        Descuento {b.kind === 'COMBO' ? 'combo' : 'kit'}: {b.name}
+                        {b.quantity > 1 && <span className="font-normal"> ×{b.quantity}</span>}
+                      </span>
+                      <span className="shrink-0">-{formatCOP(b.quantity * b.discountPerUnit)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {savings > 0 && (
                 <div className="flex justify-between text-sm text-red-600 font-semibold mb-4">

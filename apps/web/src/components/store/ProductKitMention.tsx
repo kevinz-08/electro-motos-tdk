@@ -4,6 +4,7 @@
  * Sin kits que incluyan este producto, no se pinta nada.
  */
 import Link from 'next/link'
+import { kitPath } from '@h2r/domain'
 import { Package } from 'lucide-react'
 import { getCachedKitsContainingProduct } from '@/lib/cache'
 
@@ -24,17 +25,17 @@ export async function ProductKitMention({ productId, className = '' }: { product
       {kits.length === 1 ? (
         <>
           Este producto está en el{' '}
-          <Link href={`/kits/${kits[0]!.slug}`} className="font-semibold text-sky-700 underline hover:text-sky-800">
+          <Link href={kitPath(kits[0]!.kind, kits[0]!.slug)} className="font-semibold text-sky-700 underline hover:text-sky-800">
             {kits[0]!.name}
           </Link>
           .
         </>
       ) : (
         <>
-          Este producto está en {kits.length} kits:{' '}
+          Este producto está en {kits.length} kits y combos:{' '}
           {kits.map((k, i) => (
             <span key={k.slug}>
-              <Link href={`/kits/${k.slug}`} className="font-semibold text-sky-700 underline hover:text-sky-800">
+              <Link href={kitPath(k.kind, k.slug)} className="font-semibold text-sky-700 underline hover:text-sky-800">
                 {k.name}
               </Link>
               {i < kits.length - 1 ? ', ' : '.'}

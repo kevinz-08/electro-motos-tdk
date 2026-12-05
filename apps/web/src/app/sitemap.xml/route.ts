@@ -21,6 +21,7 @@ export function GET() {
     { url: absoluteUrl('/sitemap-productos.xml') },
     { url: absoluteUrl('/sitemap-modelos.xml') },
     { url: absoluteUrl('/sitemap-kits.xml') },
+    { url: absoluteUrl('/sitemap-combos.xml') },
     { url: absoluteUrl('/sitemap-guias.xml') },
   ])
 

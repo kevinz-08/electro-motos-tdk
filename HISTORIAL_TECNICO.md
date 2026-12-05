@@ -4,6 +4,27 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 207. Combos en la tienda y en el admin; descuento visible en carrito y checkout
+
+**Qué se pidió:** página de combos con diseño propio (referencia visual inicial) y la misma funcionalidad de los kits.
+- **Carrito (`lib/cart.ts`):** estado `bundles` (persistido), `addBundle`, `appliedBundles()` y `bundleDiscount()` con
+  `computeBundleDiscount` del dominio. Al quitar/reducir productos se recortan los kits que ya no están completos. `clearCart`
+  y `mergeGuestCartInto` incluyen los kits. Hook `lib/use-add-kit-to-cart.ts` (lo usan `KitCard` y los combos).
+- **Carrito/checkout:** `CartView` y `CheckoutForm` muestran "Descuento kit/combo: …" y restan el descuento del total (también
+  en el tope y saldo del anticipo COD). El checkout envía `bundles: [{ kitId, quantity }]` al crear el pedido.
+- **Datos (`lib/kits.ts`):** `KitSummary.kind`, `modelLabel` e `items[].categoryName`; `findAllVisibleKits(kind = 'KIT')`;
+  `findKitsContainingProduct` devuelve `kind`. `getCachedAllVisibleKits(kind)`.
+- **Admin:** `components/admin/kits/KitsAdminList` y `KitEditPage` compartidos; rutas `/admin/kits` y `/admin/combos` (+ `[id]`),
+  redirección si el id es del otro tipo. `KitEditForm` recibe `kind` (textos, placeholders, ruta pública y payload). "Combos" en `AdminNav`.
+- **Tienda:** `/combos` y `/combos/[slug]` (diseño propio, ver README §35.3), componentes `components/store/combos/*`
+  (`ComboCard`, `AddComboButton`, `combo-parts`). `/kits/[slug]` y `/combos/[slug]` redirigen (308) al tipo correcto.
+  Enlaces por `kitPath()` en `KitCard`, `ProductKitMention`, guía de mantenimiento y JSON-LD. `sitemap-combos.xml` (índice y
+  robots); `/kits` y `/combos` en `sitemap-paginas.xml`. Navbar, Footer y sección de combos en la home.
+- **Pendiente:** aplicar la migración `20261204100000_kit_kind_bundle_discount` antes de desplegar (sin ella `/combos` muestra
+  vacío y el home omite la sección, ambos con try/catch).
+
+---
+
 ## 206. Combos (dominio y API) y descuento de kits/combos cobrado en el pedido
 
 **Qué se pidió:** una página de combos con la misma funcionalidad de los kits, y que el descuento del kit/combo sí se cobre.

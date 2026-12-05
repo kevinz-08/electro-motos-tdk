@@ -173,7 +173,6 @@ export default async function HomePage() {
           <div className="max-w-6xl mx-auto">
             <div className="flex items-end justify-between mb-6 md:mb-10">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-600">Ahorra por partes</p>
                 <h2 className="mt-1 text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">Combos para tu moto</h2>
                 <p className="text-gray-500 mt-2 text-sm">Repuestos para distintas partes de una misma moto, con descuento por llevarlos juntos</p>
               </div>

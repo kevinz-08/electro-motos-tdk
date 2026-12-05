@@ -2,8 +2,10 @@
  * `/combos/[slug]` — ficha de un combo (README §35.3).
  *
  * Misma lógica que `/kits/[slug]` (precio, disponibilidad, JSON-LD, 404 si no está
- * visible). Si el slug es de un KIT, redirige a `/kits/[slug]`. El diseño agrupa los
- * productos por parte de la moto y muestra la comparación "por separado vs. combo".
+ * visible). Si el slug es de un KIT, redirige a `/kits/[slug]`. En móvil lo primero es
+ * título, precio, ahorro y botón; luego imagen y detalles, y una barra fija de compra
+ * (ComboStickyBuyBar) cuando el bloque de compra sale de pantalla. Los productos se
+ * agrupan por parte de la moto.
  */
 import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
@@ -23,6 +25,7 @@ import { toPesos } from '@/lib/analytics'
 import { getCachedAllVisibleKits, getCachedKitBySlug } from '@/lib/cache'
 import { AddComboButton } from '@/components/store/combos/AddComboButton'
 import { ComboCard } from '@/components/store/combos/ComboCard'
+import { ComboStickyBuyBar } from '@/components/store/combos/ComboStickyBuyBar'
 import { comboPieceCount, comboSavingsPercent, groupComboParts } from '@/components/store/combos/combo-parts'
 import type { KitSummary } from '@/lib/kits'
 
@@ -107,9 +110,45 @@ export default async function ComboPage({ params }: PageProps) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-14">
         <Breadcrumbs singleLine items={[{ label: 'Inicio', href: '/' }, { label: 'Combos', href: '/combos' }, { label: combo.name }]} />
 
-        {/* ── Encabezado: imagen + compra ── */}
-        <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden rounded-2xl border border-gray-100 bg-gray-50">
+        {/* ── Encabezado ──
+            Móvil: primero lo que decide la compra (título, precio, ahorro, botón), luego la imagen
+            y después los detalles. Escritorio: imagen a la izquierda; compra y detalles a la derecha. */}
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:mt-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-6">
+          {/* Compra */}
+          <div id="combo-buy-box" className="order-1 lg:col-start-2 lg:row-start-1">
+            {combo.modelLabel && (
+              <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-xs sm:text-sm font-semibold text-sky-700">
+                <Bike className="w-4 h-4" aria-hidden="true" />
+                Para {combo.modelLabel}
+              </p>
+            )}
+            <h1 className="mt-2 text-2xl sm:text-4xl font-black tracking-tight text-gray-900">{combo.name}</h1>
+
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900">{formatCOP(combo.price)}</span>
+              {combo.discountCents > 0 && (
+                <span className="text-base text-gray-400 line-through">{formatCOP(combo.itemsTotal)}</span>
+              )}
+            </div>
+            {combo.discountCents > 0 && (
+              <p className="mt-2 inline-flex rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">
+                Ahorras {formatCOP(combo.discountCents)} llevando el combo completo
+              </p>
+            )}
+            <p className="mt-2 text-xs text-gray-500">
+              Comprando cada pieza por separado pagarías {formatCOP(combo.itemsTotal)}.
+            </p>
+
+            <AddComboButton combo={combo} size="lg" className="mt-4 w-full" />
+            {combo.availableUnits <= 3 && (
+              <p className="mt-2 text-center text-xs font-medium text-amber-600">
+                Solo {combo.availableUnits} disponible{combo.availableUnits === 1 ? '' : 's'}
+              </p>
+            )}
+          </div>
+
+          {/* Imagen */}
+          <div className="order-2 relative aspect-[4/3] overflow-hidden rounded-2xl border border-gray-100 bg-gray-50 lg:order-none lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
             {hasOwnImage ? (
               <picture>
                 <source media="(min-width: 768px)" srcSet={cloudinaryUrl(combo.imageDesktop!, 'detail')} />
@@ -135,43 +174,13 @@ export default async function ComboPage({ params }: PageProps) {
             )}
           </div>
 
-          <div className="flex flex-col">
-            {combo.modelLabel && (
-              <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-700">
-                <Bike className="w-4 h-4" aria-hidden="true" />
-                Para {combo.modelLabel}
-              </p>
-            )}
-            <h1 className="mt-3 text-3xl sm:text-4xl font-black tracking-tight text-gray-900">{combo.name}</h1>
-            <p className="mt-2 text-sm text-gray-500">
+          {/* Detalles */}
+          <div className="order-3 lg:col-start-2 lg:row-start-2">
+            <p className="text-sm text-gray-500">
               {comboPieceCount(combo)} piezas para {parts.length} {parts.length === 1 ? 'parte' : 'partes'} de la moto:{' '}
               {parts.map((p) => p.name).join(' · ')}
             </p>
-            {combo.description && <p className="mt-4 text-gray-600 leading-relaxed">{combo.description}</p>}
-
-            {/* Comparación por separado vs. combo */}
-            <div className="mt-6 rounded-2xl border border-gray-200 p-5">
-              <div className="flex justify-between text-sm text-gray-500">
-                <span>Comprando cada pieza por separado</span>
-                <span className={combo.discountCents > 0 ? 'line-through' : ''}>{formatCOP(combo.itemsTotal)}</span>
-              </div>
-              <div className="mt-2 flex items-baseline justify-between">
-                <span className="font-bold text-gray-900">Precio del combo</span>
-                <span className="text-3xl font-black tracking-tight text-gray-900">{formatCOP(combo.price)}</span>
-              </div>
-              {combo.discountCents > 0 && (
-                <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
-                  Ahorras {formatCOP(combo.discountCents)} llevando el combo completo
-                </p>
-              )}
-              <AddComboButton combo={combo} size="lg" className="mt-5 w-full" />
-              {combo.availableUnits <= 3 && (
-                <p className="mt-2 text-center text-xs font-medium text-amber-600">
-                  Solo {combo.availableUnits} disponible{combo.availableUnits === 1 ? '' : 's'}
-                </p>
-              )}
-            </div>
-
+            {combo.description && <p className="mt-3 text-gray-600 leading-relaxed">{combo.description}</p>}
             <ul className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
               {TRUST.map(({ Icon, text }) => (
                 <li key={text} className="flex items-center gap-2 text-xs text-gray-500">
@@ -234,6 +243,7 @@ export default async function ComboPage({ params }: PageProps) {
           </section>
         )}
       </div>
+      <ComboStickyBuyBar combo={combo} targetId="combo-buy-box" />
     </div>
   )
 }

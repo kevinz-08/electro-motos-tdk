@@ -4,6 +4,19 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 212. Ficha del combo: precio primero en móvil y barra fija de compra
+
+**Qué se pidió:** la misma mini card fija de compra de la ficha de producto en el combo (móvil), y que en móvil lo primero
+que se vea sea título, precio y ahorro; el resto de la información más abajo.
+- `lib/use-sticky-buy-bar.ts`: hook `useStickyBuyBar(targetId)` y `stickyBarClassName()` extraídos de `StickyBuyBar` (sin
+  cambiar su comportamiento); ahora lo usan `StickyBuyBar` y el nuevo `components/store/combos/ComboStickyBuyBar.tsx`
+  (foto, nombre, precio con la suma tachada, "Ahorras $X", "Agregar combo").
+- `/combos/[slug]`: bloque de compra `#combo-buy-box` (chip de moto, título, precio, tachado, ahorro, "por separado pagarías",
+  botón, unidades) → imagen (4:3) → detalles (partes, descripción, sellos). En escritorio, grid de 2 columnas con la imagen a la
+  izquierda ocupando dos filas. Se quitó la caja "por separado vs. combo" (su información quedó en el bloque de compra).
+
+---
+
 ## 211. Sello "Ahorras X%" de los combos igual al de las tarjetas de producto
 
 **Qué se pidió:** mismo color y ubicación que el descuento de las cards normales (tamaño y texto se mantienen).

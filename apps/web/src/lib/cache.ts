@@ -44,6 +44,7 @@ import {
   CRO_SETTING_KEYS,
   parseCroSettings,
   summarizeReviews,
+  OPEN_REVIEW_WHERE,
   type KitKind,
 } from '@h2r/domain'
 import { CACHE_TAGS, productTag } from './cache-tags'
@@ -352,9 +353,9 @@ export const PRODUCT_REVIEWS_SHOWN = 12
 export const getCachedProductReviews = cached(
   async (productId: string) => {
     const [ratings, latest] = await Promise.all([
-      prisma.productReview.findMany({ where: { productId }, select: { rating: true } }),
+      prisma.productReview.findMany({ where: { productId, ...OPEN_REVIEW_WHERE }, select: { rating: true } }),
       prisma.productReview.findMany({
-        where: { productId },
+        where: { productId, ...OPEN_REVIEW_WHERE },
         orderBy: { createdAt: 'desc' },
         take: PRODUCT_REVIEWS_SHOWN,
         select: { id: true, rating: true, comment: true, authorName: true, imageUrl: true, createdAt: true },
@@ -380,11 +381,11 @@ export const getCachedStoreReviews = cached(
   async () => {
     const [ratings, latest] = await Promise.all([
       prisma.productReview.findMany({
-        where: { product: { deletedAt: null } },
+        where: { product: { deletedAt: null }, ...OPEN_REVIEW_WHERE },
         select: { rating: true },
       }),
       prisma.productReview.findMany({
-        where: { product: { deletedAt: null, isActive: true } },
+        where: { product: { deletedAt: null, isActive: true }, ...OPEN_REVIEW_WHERE },
         orderBy: { createdAt: 'desc' },
         take: 8,
         select: {

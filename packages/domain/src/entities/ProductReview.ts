@@ -20,6 +20,14 @@ export interface ProductReview {
   createdAt: Date
 }
 
+/**
+ * Filtro Prisma de reseñas abiertas válidas. Entre el paso 1 (expansión) y el paso 2 (limpieza)
+ * de la migración de reseñas (README §35.4) la tabla todavía tiene reseñas verificadas viejas, sin
+ * correo: `email <> ''` las excluye (en SQL, NULL no cumple la comparación). Tras el paso 2 no
+ * filtra nada, pero se puede dejar.
+ */
+export const OPEN_REVIEW_WHERE = { email: { not: '' } } as const
+
 export const REVIEW_COMMENT_MIN_LENGTH = 10
 export const REVIEW_COMMENT_MAX_LENGTH = 500
 export const REVIEW_AUTHOR_MIN_LENGTH = 2

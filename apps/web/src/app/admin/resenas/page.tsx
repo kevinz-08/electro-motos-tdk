@@ -6,6 +6,7 @@
  * ?rating= (1–5) y ?page=.
  */
 import type { Metadata } from 'next'
+import { OPEN_REVIEW_WHERE } from '@h2r/domain'
 import { prisma } from '@/infrastructure/database/prisma-client'
 import { ReviewAdminList, type AdminReviewRow } from '@/components/admin/ReviewAdminList'
 
@@ -25,6 +26,7 @@ export default async function AdminReviewsPage({ searchParams }: PageProps) {
   const page = Math.max(1, Number.parseInt(params.page ?? '1', 10) || 1)
 
   const where = {
+    ...OPEN_REVIEW_WHERE,
     ...(rating ? { rating } : {}),
     ...(q ? { product: { name: { contains: q, mode: 'insensitive' as const } } } : {}),
   }
@@ -38,7 +40,7 @@ export default async function AdminReviewsPage({ searchParams }: PageProps) {
       include: { product: { select: { name: true, slug: true } } },
     }),
     prisma.productReview.count({ where }),
-    prisma.productReview.count(),
+    prisma.productReview.count({ where: OPEN_REVIEW_WHERE }),
   ])
 
   const reviews: AdminReviewRow[] = rows.map((r) => ({

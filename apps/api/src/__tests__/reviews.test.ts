@@ -76,7 +76,7 @@ describe('ReviewsController', () => {
     prisma.client.productReview.count.mockResolvedValue(0)
     const out = await controller.list('pastillas', '4', '2')
     const args = prisma.client.productReview.findMany.mock.calls[0][0]
-    expect(args.where).toEqual({ rating: 4, product: { name: { contains: 'pastillas', mode: 'insensitive' } } })
+    expect(args.where).toEqual({ email: { not: '' }, rating: 4, product: { name: { contains: 'pastillas', mode: 'insensitive' } } })
     expect(args.skip).toBe(50)
     expect(out).toMatchObject({ total: 0, page: 2, pageSize: 50 })
   })

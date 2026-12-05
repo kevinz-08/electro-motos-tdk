@@ -2415,7 +2415,18 @@ Adaptado de `motek-ecommerce-web`. Sirve para crear variantes (otra moto, otra m
 
 **Se eliminó el sistema de reseñas verificadas (§22.6):** correo "Califica tu compra" (`ReviewRequestService` y su proceso periódico), los correos `REVIEW_REQUEST`, el enlace firmado `/resena/[orderItemId]` (`signReviewToken`/`verifyReviewToken`), la moderación previa (PENDING/APPROVED/REJECTED), "¿lo recomiendas?" y "¿en qué moto lo instalaste?". Se conservan los enlaces firmados de pedidos (`signOrderAccessToken`), que usan la confirmación y el comprobante.
 
-**Modelo `ProductReview`:** `productId`, `rating` (1–5, CHECK en BD), `authorName`, `email` (**privado**: nunca se muestra en la tienda, solo en el admin), `comment`, `imageUrl` + `imagePublicId` (opcionales), `createdAt`. Una reseña por correo y producto (`@@unique([productId, email])`). Migración `20261204200000_open_reviews` (borra las reseñas anteriores, quita `Order.reviewRequestedAt` y los correos `REVIEW_REQUEST` pendientes).
+**Modelo `ProductReview`:** `productId`, `rating` (1–5, CHECK en BD), `authorName`, `email` (**privado**: nunca se muestra en la tienda, solo en el admin), `comment`, `imageUrl` + `imagePublicId` (opcionales), `createdAt`. Una reseña por correo y producto (`@@unique([productId, email])`).
+
+**Migración en dos pasos (expansión / limpieza)**, para no romper el código publicado:
+
+| Paso | Dónde | Qué hace | Cuándo |
+|---|---|---|---|
+| 1. Expansión | `prisma/migrations/20261204200000_open_reviews_expand` | Agrega `email`, `imageUrl`, `imagePublicId`; `orderItemId` pasa a opcional y `recommends` toma `true` por defecto; crea `@@unique([productId, email])` y los índices nuevos. No borra nada. | Antes del despliegue (compatible con el código viejo) |
+| 2. Limpieza | `prisma/pending-migrations/20261204300000_open_reviews_contract` | Borra las reseñas sin correo (las verificadas), las columnas viejas (`orderItemId`, `recommends`, `status`, `moderatedAt`, `installedModelId`, `installedCity`), `Order.reviewRequestedAt` y los correos `REVIEW_REQUEST`; `email` y `comment` pasan a obligatorios. | **Después** de desplegar el API y la web |
+
+Orden de despliegue: (1) `prisma migrate deploy` con el paso 1 → (2) desplegar API (Cloud Run) y web (Vercel) → (3) mover la carpeta del paso 2 a `prisma/migrations/` y volver a correr `prisma migrate deploy`. Como `migrate deploy` solo lee `prisma/migrations/`, el paso 2 no se aplica por accidente.
+
+Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lecturas usan `OPEN_REVIEW_WHERE` (`email <> ''`, excluye las filas viejas sin correo) y `EmailQueueService` marca `FAILED` cualquier correo que no sea `ORDER_CONFIRMATION` en vez de enviarlo (antes un `REVIEW_REQUEST` pendiente habría salido como confirmación de pedido).
 
 **En la ficha** (`ProductReviewsSection`, justo antes de "Productos relacionados"):
 - Resumen: promedio, cantidad y barras por estrella.

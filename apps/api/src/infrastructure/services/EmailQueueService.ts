@@ -86,6 +86,15 @@ export class EmailQueueService implements OnModuleInit, OnModuleDestroy {
     this.logger.log(`[EmailQueue] Procesando ${pending.length} email(s) pendiente(s)`)
 
     for (const item of pending) {
+      // Correos de tipos que ya no existen (p. ej. REVIEW_REQUEST, README §35.4) que quedaron en cola
+      // antes del despliegue: no se envían — antes caían en el envío de confirmación de pedido.
+      if (item.kind !== 'ORDER_CONFIRMATION') {
+        await this.prisma.client.emailQueue.update({
+          where: { id: item.id },
+          data: { status: 'FAILED', lastError: `Tipo de correo obsoleto: ${item.kind}` },
+        })
+        continue
+      }
       try {
         const order = await this.prisma.client.order.findUnique({
           where: { id: item.orderId },

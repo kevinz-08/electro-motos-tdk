@@ -6,7 +6,7 @@ import { FileInterceptor } from '@nestjs/platform-express'
 import { Throttle } from '@nestjs/throttler'
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger'
 import {
-  DeleteProductReview, IReviewRepository, REVIEW_IMAGE_MAX_BYTES, SubmitProductReview,
+  DeleteProductReview, IReviewRepository, OPEN_REVIEW_WHERE, REVIEW_IMAGE_MAX_BYTES, SubmitProductReview,
 } from '@h2r/domain'
 import { REVIEW_REPOSITORY } from '../infrastructure/injection-tokens'
 import { PrismaService } from '../infrastructure/database/prisma.service'
@@ -88,6 +88,7 @@ export class ReviewsController {
   async list(@Query('q') q?: string, @Query('rating') rating?: string, @Query('page') page?: string) {
     const stars = Number(rating)
     const where = {
+      ...OPEN_REVIEW_WHERE,
       ...(Number.isInteger(stars) && stars >= 1 && stars <= 5 ? { rating: stars } : {}),
       ...(q?.trim() ? { product: { name: { contains: q.trim(), mode: 'insensitive' as const } } } : {}),
     }

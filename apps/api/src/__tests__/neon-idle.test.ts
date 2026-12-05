@@ -127,3 +127,27 @@ describe('Colas sin trabajo no consultan la BD', () => {
     expect(vendeloOrderQueue.findMany).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('EmailQueueService — tipos de correo obsoletos (README §35.4)', () => {
+  it('no envía un REVIEW_REQUEST que quedó en cola: lo marca FAILED; una confirmación sí se envía', async () => {
+    const emailQueue = {
+      findMany: vi.fn().mockResolvedValue([
+        { id: 'q1', orderId: 'o1', to: 'a@b.co', kind: 'REVIEW_REQUEST', attempts: 0 },
+        { id: 'q2', orderId: 'o2', to: 'c@d.co', kind: 'ORDER_CONFIRMATION', attempts: 0 },
+      ]),
+      update: vi.fn().mockResolvedValue({}),
+    }
+    const order = { findUnique: vi.fn().mockResolvedValue({ id: 'o2', items: [] }) }
+    const email = { sendOrderConfirmation: vi.fn().mockResolvedValue(undefined) }
+    const service = new EmailQueueService({ client: { emailQueue, order } } as never, email as never)
+
+    await service.processNext()
+
+    expect(emailQueue.update).toHaveBeenCalledWith({
+      where: { id: 'q1' },
+      data: { status: 'FAILED', lastError: 'Tipo de correo obsoleto: REVIEW_REQUEST' },
+    })
+    expect(email.sendOrderConfirmation).toHaveBeenCalledTimes(1)
+    expect(order.findUnique).toHaveBeenCalledTimes(1)
+  })
+})

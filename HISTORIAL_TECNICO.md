@@ -4,6 +4,21 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 213. Migración de reseñas partida en dos (expansión y limpieza)
+
+**Qué se pidió:** separar la migración de reseñas en una que agrega lo nuevo y otra, posterior al despliegue, que borra lo viejo.
+- **Paso 1** `migrations/20261204200000_open_reviews_expand` (reemplaza a `..._open_reviews`): columnas `email`, `imageUrl`,
+  `imagePublicId`; `orderItemId` opcional; `recommends DEFAULT true`; índice único `(productId, email)` e índices
+  `(productId, createdAt)` y `(createdAt)`. Compatible con el código publicado.
+- **Paso 2** `pending-migrations/20261204300000_open_reviews_contract` (fuera de `migrations/` para que `migrate deploy` no lo
+  aplique): borra filas sin correo, FKs, índices y columnas viejas, `Order.reviewRequestedAt` y correos `REVIEW_REQUEST`;
+  `email` y `comment` NOT NULL. `pending-migrations/README.md` explica cuándo y cómo aplicarlo.
+- **Código tolerante al estado intermedio:** `OPEN_REVIEW_WHERE` (dominio) en todas las lecturas de reseñas (ficha, home,
+  store-facts, admin web y `GET /admin/reviews`). `EmailQueueService` marca FAILED los tipos distintos de ORDER_CONFIRMATION
+  (evita mandar un REVIEW_REQUEST pendiente como confirmación de pedido). Test nuevo en `neon-idle.test.ts`.
+
+---
+
 ## 212. Ficha del combo: precio primero en móvil y barra fija de compra
 
 **Qué se pidió:** la misma mini card fija de compra de la ficha de producto en el combo (móvil), y que en móvil lo primero

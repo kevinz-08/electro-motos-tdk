@@ -1,26 +1,38 @@
-import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { Type } from 'class-transformer'
+import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { REVIEW_COMMENT_MAX_LENGTH } from '@h2r/domain'
+import { REVIEW_AUTHOR_MAX_LENGTH, REVIEW_COMMENT_MAX_LENGTH, REVIEW_EMAIL_MAX_LENGTH } from '@h2r/domain'
 
+/**
+ * Reseña abierta (README §35.4). Llega como multipart/form-data (campo `image` aparte):
+ * todos los campos vienen como texto, por eso `rating` se convierte con @Type.
+ * Las reglas finas (largos mínimos, correo, imagen) las aplica SubmitProductReview.
+ */
 export class SubmitReviewDto {
-  @ApiProperty() @IsString() @IsNotEmpty()
-  orderItemId: string
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64)
+  productId: string
 
-  @ApiProperty({ description: 'Token firmado del enlace del correo (HMAC review:orderItemId)' })
-  @IsString() @IsNotEmpty()
-  token: string
-
-  @ApiProperty({ minimum: 1, maximum: 5 }) @IsInt() @Min(1) @Max(5)
+  @ApiProperty({ minimum: 1, maximum: 5 })
+  @Type(() => Number) @IsInt() @Min(1) @Max(5)
   rating: number
 
-  @ApiProperty() @IsBoolean()
-  recommends: boolean
+  @ApiProperty({ maxLength: REVIEW_AUTHOR_MAX_LENGTH })
+  @IsString() @IsNotEmpty() @MaxLength(REVIEW_AUTHOR_MAX_LENGTH)
+  name: string
 
-  @ApiPropertyOptional({ maxLength: REVIEW_COMMENT_MAX_LENGTH })
-  @IsOptional() @IsString() @MaxLength(REVIEW_COMMENT_MAX_LENGTH)
-  comment?: string
+  @ApiProperty() @IsEmail({}, { message: 'Ingresa un correo electrónico válido' }) @MaxLength(REVIEW_EMAIL_MAX_LENGTH)
+  email: string
 
-  @ApiPropertyOptional({ description: 'Id del MotorcycleModel en el que lo instaló ("¿en qué moto lo instalaste?")' })
-  @IsOptional() @IsString() @MaxLength(64)
-  installedModelId?: string
+  @ApiProperty({ maxLength: REVIEW_COMMENT_MAX_LENGTH })
+  @IsString() @IsNotEmpty() @MaxLength(REVIEW_COMMENT_MAX_LENGTH)
+  comment: string
+
+  @ApiPropertyOptional({ description: 'Token de Cloudflare Turnstile' })
+  @IsOptional() @IsString() @MaxLength(4096)
+  turnstileToken?: string
+
+  /** Campo trampa: invisible para personas. Si llega con texto, es un bot. */
+  @ApiPropertyOptional({ description: 'No usar (antispam)' })
+  @IsOptional() @IsString() @MaxLength(500)
+  website?: string
 }

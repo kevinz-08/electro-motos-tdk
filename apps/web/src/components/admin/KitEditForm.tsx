@@ -1,7 +1,8 @@
 'use client'
 
 /**
- * Crear/editar un kit — `/admin/kits` (docs/seo/plan-kits.md).
+ * Crear/editar un kit o un combo — `/admin/kits` y `/admin/combos` (docs/seo/plan-kits.md,
+ * README §35.3). `kind` fija el tipo y los textos; la lógica es la misma.
  *
  * A diferencia de la venta cruzada, un kit vive en su propia entidad: este
  * formulario no cuelga de `ProductEditForm`. Reutiliza el mismo patrón de
@@ -17,7 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, Search, Trash2, X } from 'lucide-react'
-import { MAX_KIT_ITEMS, MIN_KIT_ITEMS, computeKitAvailability, computeKitPrice, validateKitPricing } from '@h2r/domain'
+import { MAX_KIT_ITEMS, MIN_KIT_ITEMS, computeKitAvailability, computeKitPrice, kitKindLabel, kitPath, validateKitPricing, type KitKind } from '@h2r/domain'
 import { apiClient } from '@/lib/api-client'
 import { revalidateAdminCache } from '@/lib/revalidate'
 import { CACHE_TAGS } from '@/lib/cache-tags'
@@ -159,6 +160,8 @@ interface KitEditFormProps {
     items: KitItemDraft[]
   }
   modelOptions: KitModelOption[]
+  /** KIT (default) o COMBO: fija el tipo que se guarda y adapta textos y rutas. */
+  kind?: KitKind
 }
 
 const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? ''
@@ -167,8 +170,12 @@ const thumb = (v: string) =>
 
 const INPUT_CLASS = 'w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-blue-500 transition-colors'
 
-export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
+export function KitEditForm({ kit, modelOptions, kind = 'KIT' }: KitEditFormProps) {
   const router = useRouter()
+  const label = kitKindLabel(kind)
+  const Label = label === 'combo' ? 'Combo' : 'Kit'
+  const adminBase = kind === 'COMBO' ? '/admin/combos' : '/admin/kits'
+  const isCombo = kind === 'COMBO'
   const { data: session } = useSession()
   const accessToken = session?.user?.accessToken
 
@@ -304,7 +311,7 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
     setError(null)
 
     if (items.length < MIN_KIT_ITEMS) {
-      setError(`El kit debe tener al menos ${MIN_KIT_ITEMS} productos`)
+      setError(`El ${label} debe tener al menos ${MIN_KIT_ITEMS} productos`)
       return
     }
     if (pricingError) {
@@ -325,16 +332,17 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
         mobileImageUrl: images.mobile?.url,
         mobileImagePublicId: images.mobile?.publicId,
         isActive,
+        kind,
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       }
       const client = apiClient(accessToken)
       const res = kit
         ? await client.put<{ id: string }>(`/admin/kits/${kit.id}`, payload)
         : await client.post<{ id: string }>('/admin/kits', payload)
-      if (!res.ok) throw new Error(res.error ?? 'Error al guardar el kit')
+      if (!res.ok) throw new Error(res.error ?? `Error al guardar el ${label}`)
 
       await revalidateAdminCache([CACHE_TAGS.kits, CACHE_TAGS.products, CACHE_TAGS.home])
-      router.push('/admin/kits')
+      router.push(adminBase)
       router.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error inesperado')
@@ -348,9 +356,9 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
     setDeleting(true)
     try {
       const res = await apiClient(accessToken).delete(`/admin/kits/${kit.id}`)
-      if (!res.ok) throw new Error(res.error ?? 'Error al eliminar el kit')
+      if (!res.ok) throw new Error(res.error ?? `Error al eliminar el ${label}`)
       await revalidateAdminCache([CACHE_TAGS.kits, CACHE_TAGS.products, CACHE_TAGS.home])
-      router.push('/admin/kits')
+      router.push(adminBase)
       router.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error inesperado')
@@ -364,7 +372,7 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="text-sm font-medium text-white/70 block mb-1.5">Nombre del kit *</label>
+          <label className="text-sm font-medium text-white/70 block mb-1.5">Nombre del {label} *</label>
           <input
             type="text"
             required
@@ -373,7 +381,7 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
               setName(e.target.value)
               if (!slugTouched) setSlug(generateSlug(e.target.value))
             }}
-            placeholder="Kit de mantenimiento NKD 125"
+            placeholder={isCombo ? 'Combo frenos + transmisión Pulsar NS200' : 'Kit de mantenimiento NKD 125'}
             className={INPUT_CLASS}
           />
         </div>
@@ -387,10 +395,10 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
               setSlug(generateSlug(e.target.value))
               setSlugTouched(true)
             }}
-            placeholder="kit-mantenimiento-nkd-125"
+            placeholder={isCombo ? 'combo-frenos-transmision-ns200' : 'kit-mantenimiento-nkd-125'}
             className={`${INPUT_CLASS} font-mono`}
           />
-          <p className="text-xs text-white/30 mt-1">/kits/{slug || '…'}</p>
+          <p className="text-xs text-white/30 mt-1">{kitPath(kind, slug || '…')}</p>
         </div>
       </div>
 
@@ -410,10 +418,10 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
 
       <div>
         <label className="text-sm font-medium text-white/70 block mb-1.5">
-          Modelo de moto <span className="font-normal text-white/30">(opcional — agrupa el kit en su hub)</span>
+          Modelo de moto <span className="font-normal text-white/30">{isCombo ? '(recomendado — un combo es para una misma moto)' : `(opcional — agrupa el ${label} en su hub)`}</span>
         </label>
         <select value={modelId} onChange={(e) => setModelId(e.target.value)} className={INPUT_CLASS}>
-          <option value="">Kit genérico (sin moto asociada)</option>
+          <option value="">{Label} genérico (sin moto asociada)</option>
           {modelOptions.map((m) => (
             <option key={m.id} value={m.id}>{m.brandName} {m.name}</option>
           ))}
@@ -423,9 +431,9 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
       {/* ── Imágenes del kit ── */}
       <div className="space-y-3 border-t border-white/10 pt-5">
         <div>
-          <p className="text-sm font-medium text-white/70">Imágenes del kit</p>
+          <p className="text-sm font-medium text-white/70">Imágenes del {label}</p>
           <p className="text-xs text-white/30 mt-0.5">
-            Se muestran en la landing y en /kits. Si no subes ninguna, se usa la foto del primer producto del kit.
+            Se muestran en la landing y en {isCombo ? '/combos' : '/kits'}. Si no subes ninguna, se usa la foto del primer producto del {label}.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-4 items-start">
@@ -446,14 +454,14 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
 
       <label className="flex items-center gap-2 text-sm text-white/70 cursor-pointer select-none">
         <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-blue-500" />
-        Kit activo (visible en la tienda si tiene disponibilidad)
+        {Label} activo (visible en la tienda si tiene disponibilidad)
       </label>
 
       {/* ── Productos del kit ── */}
       <div className="space-y-3 border-t border-white/10 pt-5">
         <div className="flex items-center justify-between">
           <label className="text-sm font-medium text-white/70">
-            Productos del kit
+            Productos del {label}
             <span className="ml-1.5 text-white/30 font-normal text-xs">
               ({items.length}/{MAX_KIT_ITEMS}, mínimo {MIN_KIT_ITEMS})
             </span>
@@ -551,7 +559,7 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
       {/* ── Precio ── */}
       <div className="border-t border-white/10 pt-5 space-y-3">
         <div>
-          <label className="text-sm font-medium text-white/70 block mb-1.5">Descuento del kit (COP)</label>
+          <label className="text-sm font-medium text-white/70 block mb-1.5">Descuento del {label} (COP)</label>
           <input
             type="number"
             min={0}
@@ -560,7 +568,7 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
             onChange={(e) => setDiscountInput(e.target.value)}
             className={`${INPUT_CLASS} max-w-[200px]`}
           />
-          <p className="text-xs text-white/30 mt-1">0 = sin descuento, el precio del kit es la suma de sus productos.</p>
+          <p className="text-xs text-white/30 mt-1">0 = sin descuento, el precio del {label} es la suma de sus productos. El descuento se cobra en el carrito cuando el cliente lleva el {label} completo.</p>
         </div>
 
         {items.length > 0 && (
@@ -576,11 +584,11 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
               </div>
             )}
             <div className="flex justify-between text-white font-bold pt-1 border-t border-white/10">
-              <span>Precio final del kit</span>
+              <span>Precio final del {label}</span>
               <span>{formatCOP(finalPrice)}</span>
             </div>
             <p className="text-xs text-white/40 pt-1">
-              Disponibilidad hoy: {availableUnits === 0 ? <span className="text-amber-400">sin stock (no se mostrará)</span> : `${availableUnits} kit(s) armables`}
+              Disponibilidad hoy: {availableUnits === 0 ? <span className="text-amber-400">sin stock (no se mostrará)</span> : `${availableUnits} ${label}(s) armables`}
             </p>
             {selectedModel && <p className="text-xs text-white/40">Se agrupará en el hub de {selectedModel.brandName} {selectedModel.name}.</p>}
             {pricingError && <p className="text-xs text-red-400">{pricingError}</p>}
@@ -598,7 +606,7 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
           disabled={loading || items.length < MIN_KIT_ITEMS}
           className="bg-blue-600 text-white px-6 py-2.5 rounded-lg font-bold hover:bg-blue-500 transition-colors disabled:opacity-60"
         >
-          {loading ? 'Guardando...' : kit ? 'Guardar cambios' : 'Crear kit'}
+          {loading ? 'Guardando...' : kit ? 'Guardar cambios' : `Crear ${label}`}
         </button>
         <button type="button" onClick={handleCancel} className="border border-white/20 text-white/70 px-6 py-2.5 rounded-lg font-medium hover:border-white/40 transition-colors">
           Cancelar
@@ -624,7 +632,7 @@ export function KitEditForm({ kit, modelOptions }: KitEditFormProps) {
             </div>
           ) : (
             <button type="button" onClick={() => setConfirmDelete(true)} className="flex items-center gap-2 text-sm text-red-400/70 hover:text-red-400 transition-colors">
-              <Trash2 className="w-4 h-4" /> Eliminar kit
+              <Trash2 className="w-4 h-4" /> Eliminar {label}
             </button>
           )}
         </div>

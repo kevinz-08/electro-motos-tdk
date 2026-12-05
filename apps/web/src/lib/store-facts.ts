@@ -9,7 +9,7 @@
  * en docs/seo/HUMAN_TASKS.md (H-15, H-17).
  */
 import { prisma } from '@/infrastructure/database/prisma-client'
-import { LOCAL_DELIVERY_DAYS, parseCroSettings } from '@h2r/domain'
+import { LOCAL_DELIVERY_DAYS, OPEN_REVIEW_WHERE, parseCroSettings } from '@h2r/domain'
 import { ORGANIZATION } from '@/lib/structured-data'
 
 /** Confirmados por el negocio: H-17 (garantía) y H-15 (cambios). */
@@ -55,7 +55,7 @@ export async function findStoreFacts(): Promise<StoreFacts> {
     }),
     prisma.fitment.count({ where: { verified: true, product: { isActive: true, deletedAt: null } } }),
     prisma.productReview
-      .aggregate({ where: { status: 'APPROVED' }, _count: { _all: true }, _avg: { rating: true } })
+      .aggregate({ where: OPEN_REVIEW_WHERE, _count: { _all: true }, _avg: { rating: true } })
       .catch(() => ({ _count: { _all: 0 }, _avg: { rating: null } })),
     prisma.settings.findMany(),
     prisma.settings.findUnique({ where: { key: 'COD_ENABLED' } }),

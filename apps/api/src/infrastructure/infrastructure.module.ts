@@ -34,7 +34,8 @@ import { MercadoPagoService } from './services/MercadoPagoService'
 import { ResendEmailService } from './services/ResendEmailService'
 import { CloudinaryService } from './services/CloudinaryService'
 import { EmailQueueService } from './services/EmailQueueService'
-import { ReviewRequestService } from './services/ReviewRequestService'
+import { ReviewImageStorageService } from './services/ReviewImageStorageService'
+import { TurnstileService } from './services/TurnstileService'
 import { PrismaReviewRepository } from './repositories/PrismaReviewRepository'
 import { PrismaCrossSellRepository } from './repositories/PrismaCrossSellRepository'
 import { PrismaKitRepository } from './repositories/PrismaKitRepository'
@@ -91,9 +92,10 @@ import {
     { provide: ALERT_NOTIFICATION_PORT, useClass: LogAlertNotificationService },
     WompiReconciliationService,
     ExpiredOrdersCleanupService,
-    ReviewRequestService,
     IndexNowService,
     StorefrontCacheService,
+    ReviewImageStorageService,
+    TurnstileService,
   ],
   exports: [
     COUPON_REPOSITORY,
@@ -127,6 +129,8 @@ import {
     VendeloOrderQueueService,
     IndexNowService,
     StorefrontCacheService,
+    ReviewImageStorageService,
+    TurnstileService,
   ],
 })
 export class InfrastructureModule {}

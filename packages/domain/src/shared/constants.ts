@@ -7,3 +7,6 @@
  * que actualizar ambos lugares hasta que la copy se centralice (pendiente).
  */
 export const FREE_SHIPPING_THRESHOLD_CENTS = 500_000_00
+
+/** Máximo de imágenes por producto (admin, API y galería de la ficha). */
+export const MAX_PRODUCT_IMAGES = 6

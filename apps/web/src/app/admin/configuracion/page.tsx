@@ -36,7 +36,7 @@ export default async function AdminConfigPage() {
         <div className="bg-white/5 border border-white/10 rounded-xl p-6">
           <h2 className="font-bold text-white mb-1">Prueba social y entrega en la página de producto</h2>
           <p className="text-sm text-white/40 mb-6">
-            Todos los indicadores usan datos reales (ventas confirmadas, reseñas verificadas, stock).
+            Todos los indicadores usan datos reales (ventas confirmadas, reseñas de clientes, stock).
             Estos umbrales solo controlan cuándo se muestran.
           </p>
           <CroSettingsForm initial={croSettings} />

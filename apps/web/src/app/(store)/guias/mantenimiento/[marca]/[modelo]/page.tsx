@@ -19,7 +19,7 @@ import Image from 'next/image'
 import { Wrench } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { formatExperience, formatKm, formatMonths, summarizeMaintenanceIntervals } from '@h2r/domain'
+import { formatExperience, formatKm, formatMonths, kitPath, summarizeMaintenanceIntervals } from '@h2r/domain'
 import { Breadcrumbs } from '@/components/store/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { formatCOP } from '@/components/store/PriceTag'
@@ -233,7 +233,7 @@ export default async function MaintenanceGuidePage({ params }: PageProps) {
               )}
               {related.kits.map((kit) => (
                 <li key={kit.slug}>
-                  <Link href={`/kits/${kit.slug}`} className="text-sky-600 underline hover:text-sky-700">
+                  <Link href={kitPath(kit.kind, kit.slug)} className="text-sky-600 underline hover:text-sky-700">
                     {kit.name}
                   </Link>{' '}
                   <span className="text-gray-500">— {formatCOP(kit.price)}</span>

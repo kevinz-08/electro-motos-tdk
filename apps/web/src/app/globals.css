@@ -147,3 +147,17 @@ textarea::placeholder               { color: var(--c-text-4); }
     opacity: 0.6;
   }
 }
+
+/*
+ * iPhone/iPad: Safari hace zoom al enfocar un campo con letra de menos de 16px y no lo
+ * deshace al salir. Solo en iOS (`-webkit-touch-callout` solo existe ahí), los campos de
+ * texto usan 16px. No se bloquea el zoom con `maximum-scale`: ampliar con los dedos sigue
+ * funcionando (accesibilidad).
+ */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

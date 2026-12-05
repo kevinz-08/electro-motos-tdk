@@ -4,6 +4,255 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 222. Turnstile en el despliegue del API
+
+- `.github/workflows/ci.yml`: `TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}` en `--update-env-vars` del deploy a Cloud Run.
+  No va en `--set-secrets` (ese flag reemplaza todos los secretos y fallaría si el secreto no existe en Secret Manager); si el
+  secreto de GitHub no existe llega vacío y el API sigue sin Turnstile.
+- Local: claves de prueba de Cloudflare en `apps/web/.env.local` y `apps/api/.env` (no versionados).
+- Las claves reales NO se guardan en el repositorio: Site Key → Vercel, Secret Key → secreto de GitHub.
+
+---
+
+## 221. Cloudinary: reseñas, kits y combos se guardan ya redimensionados
+
+**Qué se pidió:** no sobresaturar Cloudinary con las fotos de reseñas, kits y combos.
+- **Antes:** se guardaba el original (hasta 5 MB); el redimensionado solo se aplicaba en la URL de entrega.
+- `CloudinaryService.uploadImage(..., { storeResized })`: transformación al subir `{ width, crop: 'limit', quality: 'auto:good' }`.
+  Activada en `uploadReviewImage` (1000 px) y `uploadKitImage` (1600/1080 px; kits y combos comparten esta subida).
+  Productos, hero, pop-up y revisores sin cambios.
+- **Verificado** con Cloudinary real (carpeta temporal, imágenes borradas después): 2400×1600 / 250 KB → 1000×667 / 76 KB.
+- **Tests:** `CloudinaryService.test.ts` (qué subidas llevan la transformación y cuáles no). API: 296 tests en verde.
+
+---
+
+## 220. Admin de reseñas: modal de confirmación al borrar
+
+**Qué se pidió:** al borrar una reseña, un modal que pregunte si se está seguro.
+- `ReviewAdminList`: "Borrar" ya no muestra "Confirmar / No" en la fila; abre un `alertdialog` con la reseña (estrellas,
+  autor, producto, comentario y miniatura), el aviso de que no se puede deshacer (y que se borra la foto si la tiene),
+  "Cancelar" y "Sí, borrar" (con estado "Borrando…"). Escape o clic fuera cancelan salvo mientras borra; el error del API se
+  muestra dentro del modal.
+
+---
+
+## 219. Reseñas: avance automático en móvil
+
+**Qué se pidió:** que la fila de reseñas se desplace sola cada cierto tiempo para mostrarlas todas.
+- `lib/use-auto-scroll.ts`: hook `useAutoScroll(ref, { intervalMs, enabled })` con la lógica que tenía `AutoScrollRow`
+  (pausas al tocar, fuera de pantalla, pestaña oculta, foco, "reducir movimiento"; vuelve al inicio al final; solo < 768px).
+  `AutoScrollRow` lo usa sin cambiar su comportamiento (3,5 s).
+- `ReviewCards`: la fila avanza cada 4,5 s (`enabled: false` mientras el visor está abierto). Con `snap-center`, cada paso
+  deja la siguiente reseña centrada.
+
+---
+
+## 218. Cards de reseñas parejas y centradas en móvil
+
+**Problema:** con varias reseñas, en la fila deslizable todas se estiran a la altura de la que tiene foto; la de solo texto
+quedaba con un hueco grande y el texto pegado arriba. Las cards además se detenían alineadas a la izquierda.
+- `ReviewCards`: todas las cards llevan el recuadro cuadrado arriba; sin foto, el recuadro muestra el comentario centrado
+  (text-base/lg, comillas, `line-clamp-6`). Abajo: estrellas, fecha, comentario en 2 líneas solo si hay foto, nombre.
+- Móvil: `snap-center`, ancho `78vw` (máx. 320px) y relleno lateral `max(1rem, (100vw − min(78vw, 320px)) / 2)` para que
+  también la primera y la última queden centradas.
+- El visor se abre también sin foto y muestra la reseña completa.
+
+---
+
+## 217. Cards de reseñas con la foto grande
+
+**Qué se pidió:** que la foto de la reseña ocupe más espacio y sea lo más notable; el texto solo debe poder leerse.
+- `ReviewCards`: la foto pasa de miniatura de 56px junto al nombre a ocupar todo el ancho de la card, cuadrada, arriba
+  (`cloudinaryUrl(…, 'card')`, zoom suave al pasar el cursor). Debajo: estrellas + fecha, comentario (3 líneas con foto,
+  6 sin foto) y nombre. Las reseñas sin foto quedan como card de solo texto.
+- Visor ampliado: foto (60vh) y debajo la reseña completa (estrellas, nombre, comentario), ya que en la card va recortada.
+
+---
+
+## 216. Mensajes de error claros al publicar una reseña
+
+**Qué se pidió:** al subir una reseña de prueba aparecía "Load Failed"; mostrar algo entendible para el cliente.
+- **Causa:** "Load failed" es el error de red de Safari (la petición no llegó al API). Probando desde el iPhone en desarrollo,
+  `NEXT_PUBLIC_API_URL=http://localhost:3001` apunta al propio teléfono (o el origen es rechazado por CORS).
+- `lib/api-client.ts`: cualquier fallo de red devuelve "No pudimos conectarnos con el servidor. Revisa tu conexión e intenta
+  nuevamente." (antes: el texto del navegador, o "Verifica que la API esté corriendo"); el detalle se registra en consola.
+- `PublicReviewForm`: `submitErrorMessage()` → genérico "Estamos teniendo problemas subiendo tu reseña, intenta nuevamente."
+  para red, 5xx y 400 de validación automática; mensajes específicos para 429, 413 y 403; 404/422 muestran el mensaje del dominio.
+
+---
+
+## 215. Sin zoom automático al escribir en iPhone
+
+**Qué se pidió:** en iPhone, al tocar los campos de la reseña (nombre, correo, comentario) la página se amplía y queda así.
+- **Causa:** Safari iOS hace zoom en campos con `font-size` < 16px (el formulario usa `text-sm`, 14px).
+- **Cambio:** `apps/web/src/app/globals.css`: regla solo para iOS (`@supports (-webkit-touch-callout: none)`) que fija 16px en
+  inputs de texto, `select` y `textarea` de todo el sitio (también corrige checkout y demás formularios). No se tocó el viewport
+  (`maximum-scale` impediría ampliar con los dedos).
+
+---
+
+## 214. Paso 1 de la migración de reseñas aplicado
+
+- Aplicada en Neon `20261204200000_open_reviews_expand` (`prisma migrate deploy`). El paso 2 sigue en
+  `prisma/pending-migrations/` hasta desplegar el API y la web.
+- **Verificado en local:** la ficha `/producto/4-b5h` carga con "Reseñas de clientes" y el formulario; `POST /reviews` (API local)
+  publicó una reseña de prueba que apareció al instante como "Prueba C."; un segundo envío con el mismo correo devolvió 422
+  "Ya dejaste una reseña…". La reseña de prueba se borró y se revalidó la caché (en producción nunca se vio: el código publicado
+  solo muestra reseñas APPROVED y esta quedó PENDING por defecto).
+
+---
+
+## 213. Migración de reseñas partida en dos (expansión y limpieza)
+
+**Qué se pidió:** separar la migración de reseñas en una que agrega lo nuevo y otra, posterior al despliegue, que borra lo viejo.
+- **Paso 1** `migrations/20261204200000_open_reviews_expand` (reemplaza a `..._open_reviews`): columnas `email`, `imageUrl`,
+  `imagePublicId`; `orderItemId` opcional; `recommends DEFAULT true`; índice único `(productId, email)` e índices
+  `(productId, createdAt)` y `(createdAt)`. Compatible con el código publicado.
+- **Paso 2** `pending-migrations/20261204300000_open_reviews_contract` (fuera de `migrations/` para que `migrate deploy` no lo
+  aplique): borra filas sin correo, FKs, índices y columnas viejas, `Order.reviewRequestedAt` y correos `REVIEW_REQUEST`;
+  `email` y `comment` NOT NULL. `pending-migrations/README.md` explica cuándo y cómo aplicarlo.
+- **Código tolerante al estado intermedio:** `OPEN_REVIEW_WHERE` (dominio) en todas las lecturas de reseñas (ficha, home,
+  store-facts, admin web y `GET /admin/reviews`). `EmailQueueService` marca FAILED los tipos distintos de ORDER_CONFIRMATION
+  (evita mandar un REVIEW_REQUEST pendiente como confirmación de pedido). Test nuevo en `neon-idle.test.ts`.
+
+---
+
+## 212. Ficha del combo: precio primero en móvil y barra fija de compra
+
+**Qué se pidió:** la misma mini card fija de compra de la ficha de producto en el combo (móvil), y que en móvil lo primero
+que se vea sea título, precio y ahorro; el resto de la información más abajo.
+- `lib/use-sticky-buy-bar.ts`: hook `useStickyBuyBar(targetId)` y `stickyBarClassName()` extraídos de `StickyBuyBar` (sin
+  cambiar su comportamiento); ahora lo usan `StickyBuyBar` y el nuevo `components/store/combos/ComboStickyBuyBar.tsx`
+  (foto, nombre, precio con la suma tachada, "Ahorras $X", "Agregar combo").
+- `/combos/[slug]`: bloque de compra `#combo-buy-box` (chip de moto, título, precio, tachado, ahorro, "por separado pagarías",
+  botón, unidades) → imagen (4:3) → detalles (partes, descripción, sellos). En escritorio, grid de 2 columnas con la imagen a la
+  izquierda ocupando dos filas. Se quitó la caja "por separado vs. combo" (su información quedó en el bloque de compra).
+
+---
+
+## 211. Sello "Ahorras X%" de los combos igual al de las tarjetas de producto
+
+**Qué se pidió:** mismo color y ubicación que el descuento de las cards normales (tamaño y texto se mantienen).
+- `ComboCard` y `/combos/[slug]`: de negro con texto sky-300 arriba a la izquierda a `bg-sky-500` con texto blanco y
+  `shadow-sm`, arriba a la derecha (como `ProductCard`).
+
+---
+
+## 210. /combos sin agrupar por moto
+
+**Qué se pidió:** que el índice de combos no los separe por moto, solo los muestre en general.
+- `apps/web/src/app/(store)/combos/page.tsx`: se quita `groupByModel` y los encabezados "Para <moto>" / "Combos generales";
+  todos los combos van en una sola cuadrícula (1/2/3 columnas). La tarjeta conserva el chip con la moto de cada combo.
+
+---
+
+## 209. Combos: encabezado blanco, combos de ejemplo y migración aplicada
+
+**Qué se pidió:** fondo blanco en `/combos` (en vez de negro), agregar uno o dos combos y aplicar solo la migración de kits/combos.
+- **Diseño:** el encabezado de `/combos` pasa a fondo blanco (texto gris oscuro, acento sky, pasos en tarjetas `bg-gray-50`).
+- **BD:** aplicada `20261204100000_kit_kind_bundle_discount` en Neon. `20261204200000_open_reviews` queda **pendiente a propósito**
+  (rompe el código publicado; se aplica junto con el despliegue de las reseñas).
+- **Datos:** `packages/database/prisma/seed-combos.ts` (`seed:combos`, dry-run por defecto) y aplicado: "Combo eléctrico, luces y
+  llanta FZ 2.0" ($420.000 − $34.000) y "Combo Gixxer 150: filtro, fender, espejo y llanta" ($419.000 − $34.000).
+- **Verificado por HTTP:** `/combos` (200, agrupado por moto), `/combos/[slug]` (200, partes y comparación), `/kits/<combo>` → 308 a
+  `/combos/<combo>`, sección "Combos para tu moto" en la home.
+
+---
+
+## 208. Reseñas abiertas en la ficha (reemplazan las reseñas verificadas)
+
+**Qué se pidió:** reseñas que generen confianza inmediata: cards pequeñas antes de "Productos relacionados", estrellas 1–5,
+nombre, descripción y una foto; cualquiera puede publicar (correo, nombre, descripción, estrellas, una imagen), sin moderación
+previa; el admin borra desde `/admin/resenas`. Las reseñas verificadas se eliminan porque no se usaban y consumían recursos.
+- **Eliminado:** `ReviewRequestService` (proceso periódico), correos `REVIEW_REQUEST` (`EmailQueueService`,
+  `ResendEmailService.sendReviewRequest`), `signReviewToken`/`verifyReviewToken` (API y web), `/resena/[orderItemId]`,
+  `ReviewForm`, `review-motorcycle.ts`, `ReviewModeration`, `moderate-review.dto.ts`, `PATCH /admin/reviews/:id`.
+- **BD:** migración `20261204200000_open_reviews`: recrea `ProductReview` (rating CHECK 1–5, authorName, email, comment,
+  imageUrl/imagePublicId, `@@unique([productId, email])`), quita `Order.reviewRequestedAt`, `OrderItem.review`,
+  `MotorcycleModel.reviews` y borra los `EmailQueue` `REVIEW_REQUEST`. Borra las reseñas anteriores.
+- **Dominio:** `ProductReview` nuevo (constantes de largo, `isValidReviewEmail`, `detectReviewImageType` por firma de bytes,
+  `summarizeReviews` con `distribution` y `recommendPercent` = % de 4–5 estrellas). `IReviewRepository` e `IReviewImageStorage`.
+  Casos de uso `SubmitProductReview` (sube la imagen solo si todo es válido y la borra si no se guarda) y `DeleteProductReview`.
+- **API:** `POST /reviews` (público, multipart `image`, 3/10 min por IP, campo trampa `website`, Turnstile con
+  `TURNSTILE_SECRET_KEY`), `GET /admin/reviews` (filtros y paginación) y `DELETE /admin/reviews/:id`. `PrismaReviewRepository`,
+  `ReviewImageStorageService` (solo borra en `h2r-online-store/reviews/`), `TurnstileService`, `CloudinaryService.uploadReviewImage`.
+  Revalida los tags `reviews`, `home` y `product:<slug>`.
+- **Web:** `ProductReviewsSection` (resumen + barras, `ReviewCards` con visor de foto, `PublicReviewForm`, `TurnstileWidget`)
+  antes de "Productos relacionados". `CACHE_TAGS.reviews`; `getCachedProductReviews` (12 más recientes) y `getCachedStoreReviews`
+  sin estados. Admin `/admin/resenas` con `ReviewAdminList` (búsqueda por producto, filtro por estrellas, paginación, borrar).
+  Textos "Compra verificada"/"Reseñas verificadas" cambiados (ya no son verificadas). `.env.example` con las claves de Turnstile.
+- **Tests:** dominio `ProductReview.test.ts` (472 en total, cobertura 95,8 %), API `reviews.test.ts` (292 en total).
+- **Decisión:** el nombre se publica como "Carlos P." (primer nombre + inicial) por la Ley 1581; el correo nunca se muestra.
+
+---
+
+## 207. Combos en la tienda y en el admin; descuento visible en carrito y checkout
+
+**Qué se pidió:** página de combos con diseño propio (referencia visual inicial) y la misma funcionalidad de los kits.
+- **Carrito (`lib/cart.ts`):** estado `bundles` (persistido), `addBundle`, `appliedBundles()` y `bundleDiscount()` con
+  `computeBundleDiscount` del dominio. Al quitar/reducir productos se recortan los kits que ya no están completos. `clearCart`
+  y `mergeGuestCartInto` incluyen los kits. Hook `lib/use-add-kit-to-cart.ts` (lo usan `KitCard` y los combos).
+- **Carrito/checkout:** `CartView` y `CheckoutForm` muestran "Descuento kit/combo: …" y restan el descuento del total (también
+  en el tope y saldo del anticipo COD). El checkout envía `bundles: [{ kitId, quantity }]` al crear el pedido.
+- **Datos (`lib/kits.ts`):** `KitSummary.kind`, `modelLabel` e `items[].categoryName`; `findAllVisibleKits(kind = 'KIT')`;
+  `findKitsContainingProduct` devuelve `kind`. `getCachedAllVisibleKits(kind)`.
+- **Admin:** `components/admin/kits/KitsAdminList` y `KitEditPage` compartidos; rutas `/admin/kits` y `/admin/combos` (+ `[id]`),
+  redirección si el id es del otro tipo. `KitEditForm` recibe `kind` (textos, placeholders, ruta pública y payload). "Combos" en `AdminNav`.
+- **Tienda:** `/combos` y `/combos/[slug]` (diseño propio, ver README §35.3), componentes `components/store/combos/*`
+  (`ComboCard`, `AddComboButton`, `combo-parts`). `/kits/[slug]` y `/combos/[slug]` redirigen (308) al tipo correcto.
+  Enlaces por `kitPath()` en `KitCard`, `ProductKitMention`, guía de mantenimiento y JSON-LD. `sitemap-combos.xml` (índice y
+  robots); `/kits` y `/combos` en `sitemap-paginas.xml`. Navbar, Footer y sección de combos en la home.
+- **Pendiente:** aplicar la migración `20261204100000_kit_kind_bundle_discount` antes de desplegar (sin ella `/combos` muestra
+  vacío y el home omite la sección, ambos con try/catch).
+
+---
+
+## 206. Combos (dominio y API) y descuento de kits/combos cobrado en el pedido
+
+**Qué se pidió:** una página de combos con la misma funcionalidad de los kits, y que el descuento del kit/combo sí se cobre.
+- **Hallazgo:** el descuento de los kits (`discountCents`) solo se mostraba; el carrito agregaba los productos sueltos y
+  `CreateOrder` cobraba la suma completa.
+- **BD:** migración `20261204100000_kit_kind_bundle_discount`: enum `KitKind`, `Kit.kind` (default `KIT`), índice
+  `[kind, isActive, deletedAt]` (reemplaza `[isActive, deletedAt]`), `Order.bundleDiscountAmount` (CHECK >= 0) y `Order.bundles` (JSONB).
+- **Dominio:** `KitKind`, `KIT_KINDS`, `kitPath()`, `kitKindLabel()`, `computeBundleDiscount()` (solo kits completos, consume
+  unidades para no descontar dos veces, tope en la suma actual). `SetKit` acepta `kind` y adapta los mensajes. `IBundlePricingSource`.
+  `CreateOrder` acepta `bundles` y un 6.º colaborador opcional; resta `bundleDiscountAmount` del total y lo pasa al repositorio
+  (falla con INTERNAL_ERROR si llegan bundles sin fuente, para no cobrar distinto a lo mostrado). `Order.bundleDiscountAmount`.
+- **API:** `PrismaKitRepository` (kind + `findBundlesForPricing`), `SetKitDto.kind`, `GET /admin/kits?kind=`, al editar sin `kind`
+  se conserva el actual. `CreateOrderDto.bundles` (máx. 20). `OrdersController` inyecta `KIT_REPOSITORY` como fuente.
+  `PrismaOrderRepository` (API y web) guarda y mapea el descuento. `VendeloService` resta el descuento en COD (prorrateo en
+  `unit_price`). `MercadoPagoService` envía una sola línea por el total cuando no coincide con la suma de las líneas.
+- **Tests:** dominio (`Kit.test.ts`, `CreateOrder.test.ts`), API (`kits.test.ts`, `VendeloService.test.ts`, `MercadoPagoService.test.ts`).
+- **Decisión:** el descuento de kits se acumula con los cupones.
+
+---
+
+## 205. Duplicar productos (portado desde motek-ecommerce-web)
+
+**Qué se pidió:** duplicar un producto con su descripción, imágenes, beneficios y demás datos.
+- **Dominio:** `shared/duplicateIdentity.ts` (`buildDuplicateIdentity`), `use-cases/products/DuplicateProduct.ts` (hasta 10 intentos ante
+  conflicto de slug/SKU) e interfaz `IProductDuplicator` en `IProductRepository.ts`. Tests copiados de motek (`DuplicateProduct.test.ts`).
+- **API:** `PrismaProductRepository.createDuplicate()` con un `create` anidado que, además de lo que copiaba motek, copia `mpn`,
+  `partBrand`, `partType`, `warrantyMonths`, `oemReferences`, `crossSells` y `fitments` (estos con `verified = false`); reinicia
+  `soldCount` y `storeRecommendations`. `POST /admin/products/:id/duplicate` en `AdminProductsController` (sin IndexNow: la copia es inactiva).
+- **Admin:** `DuplicateProductButton` (variantes `row` y `button`, modal propio con Escape y clic fuera) en la tabla de productos y en el
+  encabezado de la edición; aviso `?duplicado=1` en `/admin/productos/[id]`.
+- **Tests:** `duplicate-product.test.ts` (repositorio y controlador). Domain 443 tests, cobertura 95,7 % de líneas.
+- **Decisión:** los fitments se copian sin verificar (acordado con el cliente) en vez de omitirlos, para no reescribirlos en cada variante.
+
+---
+
+## 204. Hasta 6 fotos por producto
+
+**Qué se pidió:** subir hasta 6 imágenes por producto (antes 4).
+- **Dominio:** constante `MAX_PRODUCT_IMAGES = 6` en `shared/constants.ts` (única fuente del límite).
+- **API:** `CreateProductDto` y `UpdateProductDto` con `@ArrayMaxSize(MAX_PRODUCT_IMAGES)` (antes no había tope en el servidor).
+- **Admin:** `ProductEditForm` usa la constante para el cupo restante, los recuadros vacíos y los textos; cuadrícula de 3 columnas.
+- **Ficha:** `ProductImageGallery` muestra hasta 6; miniaturas en `grid-cols-6` cuadradas (máx. 80 px) para que 6 quepan en 375 px.
+- **Tests:** `product-images.dto.test.ts` (6 pasa, 7 se rechaza en crear y editar).
+
+---
+
 ## 203. Kits para Motos: navbar, sección en la home e imágenes por kit
 
 **Qué se pidió:** que los kits sean visibles en toda la tienda: enlace en el navbar, sección en la home y una imagen

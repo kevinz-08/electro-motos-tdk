@@ -642,6 +642,10 @@ export function Navbar() {
                 Kits
               </Link>
 
+              <Link href="/combos" className="whitespace-nowrap px-4 py-2 text-sm font-medium tracking-wide text-white/80 hover:text-white hover:bg-white/5 rounded-lg transition-colors">
+                Combos
+              </Link>
+
               <Link href="/catalogo" className="px-4 py-2 text-sm font-medium tracking-wide text-white/80 hover:text-white hover:bg-white/5 rounded-lg transition-colors">
                 Catálogo
               </Link>
@@ -822,6 +826,10 @@ export function Navbar() {
 
             <Link href="/kits" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
               Kits
+            </Link>
+
+            <Link href="/combos" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+              Combos
             </Link>
 
             <Link href="/catalogo" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>

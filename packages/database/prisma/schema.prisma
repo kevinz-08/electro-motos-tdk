@@ -78,6 +78,15 @@ enum PartType {
   GENERICO
 }
 
+/// Presentación de un Kit en la tienda. Comparten tablas, precio, disponibilidad y
+/// descuento en el carrito; solo cambian la ruta (/kits o /combos) y el diseño.
+/// KIT   → productos que van juntos en un mismo trabajo (ej. kit de arrastre).
+/// COMBO → productos para distintas partes de una misma moto.
+enum KitKind {
+  KIT
+  COMBO
+}
+
 enum CouponScope {
   STORE // aplica a toda la tienda
   CATEGORY // aplica a una o más categorías (y sus subcategorías en cascada)
@@ -299,6 +308,8 @@ model Kit {
   discountCents Int       @default(0)
   /// Modelo de moto al que se asocia, para agruparlo en su hub. Null = kit generico.
   modelId       String?
+  /// KIT o COMBO. Decide en qué ruta y con qué diseño se muestra.
+  kind          KitKind   @default(KIT)
   /// Imagen del kit para desktop y mobile (Cloudinary). Opcionales: sin ellas la tienda
   /// usa la foto del primer producto del kit. Se muestran en la home y en /kits.
   desktopImageUrl      String?
@@ -313,7 +324,7 @@ model Kit {
   model         MotorcycleModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
   items         KitItem[]
 
-  @@index([isActive, deletedAt])
+  @@index([kind, isActive, deletedAt])
   @@index([modelId])
 }
 
@@ -522,12 +533,15 @@ model Order {
   couponCode         String?
   /// centavos COP — monto descontado por el cupón. 0 si no se aplicó cupón.
   discountAmount     Int               @default(0)
+  /// centavos COP — descuento de kits/combos completos en el pedido (README §35.3). Ya restado de `total`.
+  /// Lo calcula CreateOrder con los descuentos y precios de la BD, nunca con valores del cliente.
+  bundleDiscountAmount Int             @default(0)
+  /// Foto de los kits/combos aplicados: [{ kitId, name, kind, quantity, discountPerUnit }]. null = ninguno.
+  bundles            Json?
   createdAt          DateTime          @default(now())
   user               User?             @relation(fields: [userId], references: [id])
   coupon             Coupon?           @relation(fields: [couponCode], references: [code])
   couponRedemption   CouponRedemption?
-  /// Momento en que se encoló el correo pidiendo reseñas (README §22.6). null = aún no.
-  reviewRequestedAt  DateTime?
   items              OrderItem[]
   payment            Payment?
   shipment           Shipment?
@@ -569,38 +583,29 @@ model OrderItem {
   compareAtPriceAtPurchase Int?
   order                    Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product                  Product        @relation(fields: [productId], references: [id])
-  review                   ProductReview?
 }
 
-/// Reseña verificada (README §22.6): solo compradores reales, una por ítem comprado.
-/// Nace PENDING; solo las APPROVED cuentan para el rating y se muestran en la PDP.
+/// Reseña abierta (README §35.4): la deja cualquier persona desde la ficha y se publica al
+/// instante. El admin borra las que no sirvan en /admin/resenas. Una por correo y producto.
 model ProductReview {
-  id          String    @id @default(cuid())
-  productId   String
-  orderItemId String    @unique
+  id            String   @id @default(cuid())
+  productId     String
   /// 1 a 5 — CHECK en BD.
-  rating      Int
-  recommends  Boolean
-  comment     String?   @db.Text
-  /// Nombre público derivado del destinatario ("Carlos P.") — nunca lo escribe el cliente.
-  authorName  String
-  /// PENDING | APPROVED | REJECTED
-  status      String    @default("PENDING")
-  createdAt   DateTime  @default(now())
-  moderatedAt DateTime?
-  /// "¿En qué moto lo instalaste?" (docs/seo/ Fase 4). Modelo elegido por el comprador
-  /// de la lista de MotorcycleModel. Null = no lo dijo o el producto no depende de la moto.
-  /// Es un dato declarado: NO crea ni verifica ningún Fitment.
-  installedModelId String?
-  /// Ciudad de entrega del pedido, copiada al reseñar ("Cali"). Solo la ciudad, nunca la dirección.
-  installedCity    String?
-  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  installedModel   MotorcycleModel? @relation(fields: [installedModelId], references: [id], onDelete: SetNull)
+  rating        Int
+  /// Nombre público ya formateado ("Carlos P.").
+  authorName    String
+  /// Correo del autor en minúsculas. PRIVADO: solo lo ve el admin, nunca la tienda.
+  email         String
+  comment       String   @db.Text
+  /// Foto opcional (Cloudinary, carpeta h2r-online-store/reviews). URL y public_id juntos o ninguno.
+  imageUrl      String?
+  imagePublicId String?
+  createdAt     DateTime @default(now())
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, status, createdAt])
-  @@index([status, createdAt])
-  @@index([installedModelId])
+  @@unique([productId, email])
+  @@index([productId, createdAt])
+  @@index([createdAt])
 }
 
 model Payment {
@@ -693,7 +698,7 @@ model EmailQueue {
   id        String   @id @default(cuid())
   to        String
   orderId   String
-  /// ORDER_CONFIRMATION (default) | REVIEW_REQUEST
+  /// ORDER_CONFIRMATION (único tipo desde README §35.4; antes existía REVIEW_REQUEST)
   kind      String   @default("ORDER_CONFIRMATION")
   attempts  Int      @default(0)
   lastError String?
@@ -842,8 +847,6 @@ model MotorcycleModel {
   updatedAt DateTime        @updatedAt
   brand     MotorcycleBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
   fitments  Fitment[]
-  /// Reseñas donde el comprador declaró haberlo instalado en este modelo.
-  reviews   ProductReview[]
   /// Kits (docs/seo/plan-kits.md) asociados a este modelo.
   kits      Kit[]
   /// Guia de mantenimiento de este modelo (Fase 5, H-20). Una por modelo.

@@ -20,6 +20,7 @@ vi.mock('@h2r/domain', async (importOriginal) => {
     IPaymentService: undefined,
     IVendeloShippingPort: undefined,
     ICouponRepository: undefined,
+    IBundlePricingSource: undefined,
     OrderStatus: undefined,
     // Usar function() (no arrow) para que sea compatible con `new CreateOrder(...)`
     CreateOrder: vi.fn().mockImplementation(function () {
@@ -50,6 +51,7 @@ import {
   PAYMENT_SERVICE,
   VENDELO_SHIPPING_PORT,
   COUPON_REPOSITORY,
+  KIT_REPOSITORY,
 } from '../infrastructure/injection-tokens'
 import type { JwtUser } from '../auth/decorators/current-user.decorator'
 
@@ -118,6 +120,7 @@ async function buildController() {
       { provide: PAYMENT_SERVICE, useValue: mockWompiService },
       { provide: VENDELO_SHIPPING_PORT, useValue: mockShippingPort },
       { provide: COUPON_REPOSITORY, useValue: mockCouponRepo },
+      { provide: KIT_REPOSITORY, useValue: { findBundlesForPricing: vi.fn().mockResolvedValue([]) } },
       { provide: WompiService, useValue: mockWompiService },
       { provide: MercadoPagoService, useValue: mockMercadoPagoService },
       { provide: ResendEmailService, useValue: mockEmailService },

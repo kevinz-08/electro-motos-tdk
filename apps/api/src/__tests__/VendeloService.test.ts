@@ -249,6 +249,36 @@ describe('VendeloService — createOrder', () => {
     )
   })
 
+  it('COD con descuento de combo: el repartidor cobra el precio ya descontado', async () => {
+    const http = makeHttpClientMock({ items: [{ id: 'vendelo-1' }] })
+    const service = new VendeloService(http)
+
+    // 2 x $25.000 = $50.000; combo -$10.000 -> $40.000 -> $20.000 por unidad
+    await service.createOrder(
+      makeOrder({ paymentProvider: 'COD', total: 4000000, bundleDiscountAmount: 1000000 }),
+      'cliente@test.com',
+    )
+
+    expect(http.post).toHaveBeenCalledWith(
+      '/v1/admin/orders',
+      expect.objectContaining({ payment_method_code: 'COD', line_items: [expect.objectContaining({ unit_price: 20000 })] }),
+      expect.anything(),
+    )
+  })
+
+  it('pago online con descuento de combo: Vendelo recibe el precio real (no cobra nada)', async () => {
+    const http = makeHttpClientMock({ items: [{ id: 'vendelo-1' }] })
+    const service = new VendeloService(http)
+
+    await service.createOrder(makeOrder({ paymentProvider: 'WOMPI', total: 4000000, bundleDiscountAmount: 1000000 }), 'cliente@test.com')
+
+    expect(http.post).toHaveBeenCalledWith(
+      '/v1/admin/orders',
+      expect.objectContaining({ payment_method_code: 'EXTERNAL_PAYMENT', line_items: [expect.objectContaining({ unit_price: 25000 })] }),
+      expect.anything(),
+    )
+  })
+
   it('COD con anticipo que cubre todo el subtotal: EXTERNAL_PAYMENT a precio completo', async () => {
     const http = makeHttpClientMock({ items: [{ id: 'vendelo-1' }] })
     const service = new VendeloService(http)

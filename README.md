@@ -1654,6 +1654,8 @@ El admin activa "Permitir sin cuenta (invitados)" en `/admin/cupones`; el checkb
 
 ### 22.6 Reseñas verificadas
 
+> **Reemplazado (2026-12-04):** este sistema se eliminó. Ver §35.4 (reseñas abiertas). Se conserva como historial.
+
 `ProductReview` (`rating` 1–5 con `CHECK`, `recommends`, `comment?`, `authorName`, `status`
 `PENDING | APPROVED | REJECTED`), única por `OrderItem` y solo para pedidos `DELIVERED` →
 solo compradores reales. El nombre público se deriva del destinatario ("Carlos P.").
@@ -2345,3 +2347,125 @@ Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
 - **Mini card de compra (`StickyBuyBar`, solo móvil):** barra inferior con foto, nombre, precio (y precio anterior si hay) y "Agregar al carrito". Se ve desde que carga la ficha, se oculta mientras el botón real está completo en pantalla y vuelve al seguir bajando o subiendo, así siempre hay un botón de compra a la vista. El botón de WhatsApp sube para no taparla (variable CSS `--buy-bar-height`). No aparece con el producto agotado.
 - **Miniaturas:** 64 px en móvil y 80 px desde 768 px.
 - **Aviso "no confirmado" (`CompatibilityBadge`):** en una sola línea. Por debajo de 640 px dice "No confirmado · confírmalo por WhatsApp", sin el nombre de la moto; desde 640 px conserva el texto completo.
+
+---
+
+## 35. Catálogo: 6 fotos, duplicar productos, combos y reseñas abiertas
+
+Rama `feat/catalogo-combos-resenas` (desde 2026-12-04). Se trabaja por fases; cada una deja el proyecto funcionando.
+
+### 35.1 Hasta 6 fotos por producto
+
+- **Límite único:** `MAX_PRODUCT_IMAGES = 6` en `packages/domain/src/shared/constants.ts`. Lo usan el formulario del admin, la API y la galería de la ficha.
+- **API:** `CreateProductDto` y `UpdateProductDto` rechazan más de 6 imágenes (`@ArrayMaxSize`).
+- **Admin (`ProductEditForm`):** se pueden subir hasta 6 imágenes (cuadrícula de 3 columnas: dos filas de 3).
+- **Ficha (`ProductImageGallery`):** muestra hasta 6. Las miniaturas van en una cuadrícula de 6 columnas que siempre cabe en el ancho del celular (cuadradas, se encogen si hace falta) y miden como máximo 80 px en escritorio.
+
+### 35.2 Duplicar productos
+
+Adaptado de `motek-ecommerce-web`. Sirve para crear variantes (otra moto, otra medida) sin volver a escribir todo.
+
+- **Dónde:** icono de copiar en cada fila de `/admin/productos` (al pasar el cursor) y botón **Duplicar** en la edición del producto. Un modal explica qué se copia antes de confirmar.
+- **Flujo:** `POST /admin/products/:id/duplicate` (`@Roles('ADMIN')`) → caso de uso `DuplicateProduct` → `PrismaProductRepository.createDuplicate()` (un solo `create` anidado: todo o nada). Al terminar se abre la edición de la copia con `?duplicado=1`, que muestra un aviso con lo pendiente.
+- **Identidad:** "Nombre (Copia)", `slug-copia`, `SKU-COPIA`; si ya existen, "(Copia 2)", `-copia-2`, `-COPIA-2`… (hasta 10 intentos). Duplicar una copia no encadena sufijos.
+
+| Se copia | Se reinicia | No se copia |
+|---|---|---|
+| descripción, descripción estructurada (texto general, beneficios, compatibilidad en texto), imágenes (mismas URLs de Cloudinary), categoría, precio y precio anterior, peso y medidas, `mpn`, `partBrand`, `partType`, `warrantyMonths`, referencias OEM, venta cruzada (sugerencias que hace este producto), compatibilidad antigua (`MotorcycleCompatibility`) | `isActive = false`, `stock = 0`, `soldCount = 0`, `storeRecommendations = 0`, una fila nueva en `ProductPriceHistory` (`ADMIN_CREATE`) | reseñas, pedidos, kits/combos que lo incluyen, fichas que lo sugieren |
+
+- **Fitments (compatibilidad verificada por modelo de moto):** se copian **sin verificar** (`verified = false`). Una variante suele ser para otra moto; así no se publica en la ficha ni en los hubs una compatibilidad equivocada. El admin los revisa en el editor de compatibilidades del mismo formulario.
+- **Imágenes compartidas:** borrar una imagen desde la copia solo la quita de la copia (no se borra de Cloudinary).
+
+### 35.3 Combos y descuento de kits/combos en el carrito
+
+**Qué es un combo:** productos para **distintas partes de una misma moto** (frenos, transmisión, iluminación…). Un **kit** son productos que van juntos en un mismo trabajo. Funcionan igual; cambian la ruta y el diseño.
+
+**Lógica compartida (no copiada):** kits y combos viven en la misma tabla `Kit`, distinguidos por `kind` (`KIT` | `COMBO`). Comparten precio (suma − descuento), disponibilidad (stock de cada producto), validaciones (`SetKit`), imágenes, caché y "agregar al carrito".
+
+| | Kits | Combos |
+|---|---|---|
+| Tienda | `/kits`, `/kits/[slug]` | `/combos` (todos en una cuadrícula), `/combos/[slug]` (diseño propio, productos agrupados por parte de la moto) |
+| Admin | `/admin/kits` | `/admin/combos` (mismo formulario, `kind` fijo) |
+| API | `GET /admin/kits?kind=KIT` | `GET /admin/kits?kind=COMBO` |
+| Sitemap | `sitemap-kits.xml` | `sitemap-combos.xml` |
+
+- **Diseño de combos (referencia inicial, se ajusta sobre la marcha):**
+  - `/combos`: encabezado blanco con los 3 pasos (elige tu moto → llévalo completo → ahorra al pagar) y **todos los combos en una sola cuadrícula** (sin separar por moto; cada tarjeta muestra su moto en un chip).
+  - `ComboCard`: imagen del combo o mosaico 2×2 con las fotos de sus productos, sello "Ahorras X%" (mismo color y ubicación que el descuento de las tarjetas de producto: azul `sky-500`, esquina superior derecha), chip de la moto, piezas y **partes de la moto que cubre** (categorías de sus productos), precio tachado/final y "Agregar combo".
+  - `/combos/[slug]`: **en móvil lo primero es título, precio, precio tachado, "Ahorras $X" y "Agregar combo"**; luego la imagen o mosaico y después las partes, la descripción y los sellos de confianza (en escritorio: imagen a la izquierda, compra y detalles a la derecha). **Barra fija de compra en móvil** (`ComboStickyBuyBar`, mismo comportamiento que la de la ficha de producto vía `useStickyBuyBar`: aparece cuando el bloque de compra sale de pantalla). Además, sección **"Qué incluye, parte por parte"** (productos agrupados por categoría) y "Otros combos" (primero los de la misma moto).
+  - Home: sección "Combos para tu moto" (hasta 3) debajo de los kits, solo si hay combos visibles. Navbar y Footer con el enlace "Combos".
+- Un slug es único entre kits **y** combos. Si se abre un kit por `/combos/...` (o al revés) se redirige a su ruta correcta.
+- Al editar sin enviar `kind`, se conserva el tipo actual.
+- **Combos de ejemplo:** `pnpm --filter @h2r/database seed:combos` (dry-run) y `... seed:combos -- --apply` crean 2 combos (Yamaha FZ 2.0 y Suzuki Gixxer 150) con productos en stock y compatibilidad verificada, 8 % de descuento (idempotente por `slug`). Aplicados en la BD el 2026-12-04, junto con la migración de combos.
+- Migración `20261204100000_kit_kind_bundle_discount` (aditiva: los kits existentes quedan como `KIT`). Aplicar con `prisma migrate deploy` **antes** de desplegar.
+
+**Descuento en el carrito (antes no se cobraba):** hasta ahora "Agregar kit al carrito" metía los productos sueltos y el cliente pagaba el precio completo, aunque la página mostraba el precio con descuento. Ahora:
+
+1. El carrito guarda qué kits/combos se agregaron (`bundles`: id, nombre, descuento, productos y cuántas veces) además de los productos.
+2. `computeBundleDiscount()` (dominio, `entities/Kit.ts`) calcula el descuento **solo de kits completos**: si el cliente quita o reduce un producto del combo, el descuento desaparece. Dos kits que comparten un producto no se descuentan con las mismas unidades. El descuento por unidad nunca supera la suma actual de sus productos.
+3. El carrito y el checkout muestran la línea "Descuento kits y combos".
+4. Al pagar, el checkout envía `bundles: [{ kitId, quantity }]`. `CreateOrder` **recalcula** el descuento con los kits y precios de la BD (`IBundlePricingSource`, implementado por `PrismaKitRepository`); nunca confía en un monto del cliente. Kits inactivos, borrados o incompletos no descuentan.
+5. El pedido guarda `bundleDiscountAmount` (ya restado de `total`) y `bundles` (JSON con el detalle).
+6. **Se acumula con los cupones:** total = productos − descuento de kits − cupón + flete.
+7. **Pasarelas:** Wompi cobra `order.total` (ya descontado). Mercado Pago recibe una sola línea por el total cuando el total no coincide con la suma de las líneas. **Vendelo en contraentrega** reparte el descuento en el `unit_price` de cada línea (igual que el anticipo), así el repartidor cobra el precio descontado.
+
+### 35.4 Reseñas abiertas (reemplazan las reseñas verificadas)
+
+**Objetivo:** generar confianza inmediata en la ficha. Cualquier persona puede dejar una reseña, **se publica al instante** y el admin borra las que no sirvan desde `/admin/resenas`.
+
+**Se eliminó el sistema de reseñas verificadas (§22.6):** correo "Califica tu compra" (`ReviewRequestService` y su proceso periódico), los correos `REVIEW_REQUEST`, el enlace firmado `/resena/[orderItemId]` (`signReviewToken`/`verifyReviewToken`), la moderación previa (PENDING/APPROVED/REJECTED), "¿lo recomiendas?" y "¿en qué moto lo instalaste?". Se conservan los enlaces firmados de pedidos (`signOrderAccessToken`), que usan la confirmación y el comprobante.
+
+**Modelo `ProductReview`:** `productId`, `rating` (1–5, CHECK en BD), `authorName`, `email` (**privado**: nunca se muestra en la tienda, solo en el admin), `comment`, `imageUrl` + `imagePublicId` (opcionales), `createdAt`. Una reseña por correo y producto (`@@unique([productId, email])`).
+
+**Migración en dos pasos (expansión / limpieza)**, para no romper el código publicado:
+
+| Paso | Dónde | Qué hace | Cuándo |
+|---|---|---|---|
+| 1. Expansión | `prisma/migrations/20261204200000_open_reviews_expand` | Agrega `email`, `imageUrl`, `imagePublicId`; `orderItemId` pasa a opcional y `recommends` toma `true` por defecto; crea `@@unique([productId, email])` y los índices nuevos. No borra nada. | Antes del despliegue (compatible con el código viejo) |
+| 2. Limpieza | `prisma/pending-migrations/20261204300000_open_reviews_contract` | Borra las reseñas sin correo (las verificadas), las columnas viejas (`orderItemId`, `recommends`, `status`, `moderatedAt`, `installedModelId`, `installedCity`), `Order.reviewRequestedAt` y los correos `REVIEW_REQUEST`; `email` y `comment` pasan a obligatorios. | **Después** de desplegar el API y la web |
+
+**Estado (2026-12-04): paso 1 aplicado en Neon; falta el paso 2 tras el despliegue.** Orden de despliegue: (1) `prisma migrate deploy` con el paso 1 → (2) desplegar API (Cloud Run) y web (Vercel) → (3) mover la carpeta del paso 2 a `prisma/migrations/` y volver a correr `prisma migrate deploy`. Como `migrate deploy` solo lee `prisma/migrations/`, el paso 2 no se aplica por accidente.
+
+Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lecturas usan `OPEN_REVIEW_WHERE` (`email <> ''`, excluye las filas viejas sin correo) y `EmailQueueService` marca `FAILED` cualquier correo que no sea `ORDER_CONFIRMATION` en vez de enviarlo (antes un `REVIEW_REQUEST` pendiente habría salido como confirmación de pedido).
+
+**En la ficha** (`ProductReviewsSection`, justo antes de "Productos relacionados"):
+- Resumen: promedio, cantidad y barras por estrella.
+- Cards: **recuadro cuadrado arriba en todas**: la foto a todo el ancho, o —sin foto— el comentario **centrado y más grande** (comillas, hasta 6 líneas), así todas tienen la misma forma. Debajo: estrellas, fecha, comentario en 2 líneas (solo si hay foto) y nombre público ("Carlos P.", primer nombre + inicial del apellido). Tocar el recuadro abre un visor con la foto (si hay) y la reseña completa. En móvil, fila deslizable donde **cada card se detiene centrada** (`snap-center` y relleno lateral calculado) y que **avanza sola cada 4,5 s** (vuelve al inicio al llegar al final; se pausa al tocarla, fuera de pantalla, con el visor abierto o con "reducir movimiento"; misma lógica que los kits de la home, `useAutoScroll`); en escritorio, cuadrícula de 3. Se muestran las 12 más recientes.
+- Tarjeta **"Deja una reseña de este producto"**: estrellas 1–5, nombre (2–60), correo, comentario (10–500 caracteres) y **una sola imagen** opcional (JPG/PNG/WEBP, máx. 5 MB) con vista previa. Sin reseñas dice "Sé el primero en opinar".
+- Las estrellas junto al precio y el `aggregateRating` del JSON-LD siguen exigiendo `reviewsMinCount` (CRO); las cards se ven desde la primera reseña.
+- "Recomiendan" (`recommendPercent`) ahora es el porcentaje de reseñas de 4 o 5 estrellas.
+- **Errores del formulario:** sin conexión con el API o error del servidor → "Estamos teniendo problemas subiendo tu reseña, intenta nuevamente."; 429 → demasiados envíos; 413 → foto muy pesada; 403 → verificación (Turnstile) fallida; 404/422 → el mensaje del dominio (en español). Los 400 de la validación automática (en inglés) también van al mensaje genérico. `api-client` ya no muestra textos del navegador ("Load failed", "Failed to fetch"): cualquier error de red es "No pudimos conectarnos con el servidor. Revisa tu conexión e intenta nuevamente." y el detalle va a la consola.
+- **Probar desde el celular en desarrollo:** `NEXT_PUBLIC_API_URL=http://localhost:3001` apunta al propio teléfono. Usa la IP de la computadora (y agrega ese origen al CORS del API) o un túnel ngrok.
+
+**API:**
+- `POST /reviews` (público, multipart, campo `image`): valida con `SubmitProductReview` (dominio), comprueba el tipo real de la imagen (firma del archivo, no solo el `Content-Type`), la sube a Cloudinary (`h2r-online-store/reviews`, 1000 px) y revalida la caché de la tienda (tags `reviews` y `home`).
+- Antispam: 3 envíos cada 10 min por IP, campo trampa oculto (`website`) y **Cloudflare Turnstile** cuando hay claves (`TURNSTILE_SECRET_KEY` en el API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` en la web). Sin claves (desarrollo) Turnstile se omite y queda un aviso en el log.
+- `GET /admin/reviews` (ADMIN, filtros por producto, estrellas y página) y `DELETE /admin/reviews/:id` (ADMIN): borra la fila y su imagen de Cloudinary y revalida la caché.
+
+**Admin `/admin/resenas`:** todas las reseñas publicadas (más recientes primero) con producto, estrellas, nombre, correo, comentario e imagen; filtro por estrellas y búsqueda por producto; botón **Borrar** que abre un **modal de confirmación** ("¿Seguro que quieres borrar esta reseña?", con estrellas, autor, producto, comentario y foto de la reseña; avisa que no se puede deshacer y que la foto también se borra; Escape o clic fuera cancelan). Paginación de 50 por página (los controles aparecen con más de 50).
+
+**Turnstile (widget creado en Cloudflare para `tiendah2r.com` y `www.tiendah2r.com`, modo Managed):**
+- **Web (Vercel):** variable `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Production) = Site Key. Se incrusta al compilar: hay que redesplegar.
+- **API (Cloud Run):** secreto de GitHub `TURNSTILE_SECRET_KEY` = Secret Key. `ci.yml` lo pasa en `--update-env-vars` al desplegar (si no existe llega vacío y Turnstile queda apagado, sin romper el despliegue). No se pone a mano en Cloud Run.
+- **Orden:** primero la Site Key en Vercel; la Secret Key en el API solo cuando la web ya muestre el widget (al revés, se rechazan todas las reseñas).
+- **Local:** claves de prueba de Cloudflare (`1x00000000000000000000AA` / `1x0000000000000000000000000000000AA`, siempre aprueban). Las reales no funcionan en localhost.
+
+### 35.5 Sin zoom al escribir en iPhone
+
+Safari en iOS hace zoom al tocar un campo con letra de menos de 16 px y lo deja ampliado al salir. En `globals.css`, una regla dentro de `@supports (-webkit-touch-callout: none)` (solo iOS) fija 16 px en `input` de texto, `select` y `textarea` de toda la tienda y el admin (reseñas, checkout, búsqueda, etc.). En Android y escritorio no cambia nada. No se usa `maximum-scale` en el viewport: el zoom con los dedos sigue funcionando.
+
+### 35.6 Cloudinary: fotos de reseñas, kits y combos guardadas ya redimensionadas
+
+Para no saturar el almacenamiento de Cloudinary, estas subidas usan una **transformación al subir** (`storeResized` en `CloudinaryService.uploadImage`): Cloudinary guarda la imagen ya limitada en ancho y con `quality: auto:good`, en vez del original.
+
+| Subida | Ancho máximo guardado |
+|---|---|
+| Foto de reseña (`uploadReviewImage`) | 1000 px |
+| Imagen de kit o combo, desktop (`uploadKitImage`) | 1600 px |
+| Imagen de kit o combo, mobile (`uploadKitImage`) | 1080 px |
+
+- Verificado contra Cloudinary real: una imagen de 2400 × 1600 (250 KB) quedó en 1000 × 667 (76 KB). Una foto de celular de 3–5 MB queda en unos cientos de KB.
+- Nunca se muestran más grandes que ese ancho, así que no se pierde calidad visible. **El original no se conserva.**
+- Productos, banners del hero, pop-up promocional y fotos de revisores siguen guardando el original (sin cambios).
+- Las imágenes ya subidas antes de este cambio no se tocan.
+- Borrado: una reseña borrada desde el admin borra su foto; una subida que no termina en reseña guardada se borra al instante; reemplazar o borrar la imagen de un kit/combo borra la anterior. Si Cloudinary falla al borrar, la foto queda huérfana (no se reintenta).

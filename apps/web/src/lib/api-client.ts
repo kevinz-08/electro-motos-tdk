@@ -31,14 +31,15 @@ async function doFetch<T>(input: string, init?: RequestInit): Promise<ApiRespons
     const res = await fetch(input, init)
     return parseResponse<T>(res)
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Error de red desconocido'
-    // "Failed to fetch" means the request never reached the server.
-    // Most common causes: API not running, CORS preflight rejected, or no internet.
-    const friendly =
-      message === 'Failed to fetch'
-        ? 'No se pudo conectar con el servidor. Verifica que la API esté corriendo.'
-        : message
-    return { ok: false, error: friendly, status: 0 }
+    // La petición no llegó al servidor (API caída, CORS rechazado, sin internet). Cada navegador
+    // lo dice distinto —Chrome "Failed to fetch", Safari "Load failed", Firefox "NetworkError…"—
+    // y ninguno sirve para el cliente: se muestra un mensaje en español. El detalle va a la consola.
+    console.error('[api-client] Error de red', input, err)
+    return {
+      ok: false,
+      error: 'No pudimos conectarnos con el servidor. Revisa tu conexión e intenta nuevamente.',
+      status: 0,
+    }
   }
 }
 

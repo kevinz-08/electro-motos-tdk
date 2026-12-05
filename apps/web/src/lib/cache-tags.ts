@@ -17,6 +17,11 @@ export const CACHE_TAGS = {
   fitments: 'fitments',
   /** Kits de productos (docs/seo/plan-kits.md, Fase 4 ítem 8). */
   kits: 'kits',
+  /**
+   * Reseñas abiertas (README §35.4). Lo invalida el API al publicar o borrar una reseña
+   * (StorefrontCacheService usa el mismo valor).
+   */
+  reviews: 'reviews',
   /** Revisores técnicos y guías de mantenimiento (docs/seo/, Fase 5). */
   guides: 'guides',
   /** Cortes del Índice de Precios (docs/seo/, Fase 5 ítem 4). */

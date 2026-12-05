@@ -234,9 +234,9 @@ export default async function WhyBuyPage() {
 
         {showReviews && (
           <section className="mt-10" aria-labelledby="resenas">
-            <h2 id="resenas" className="text-2xl font-bold text-gray-900">¿Qué dicen los compradores?</h2>
+            <h2 id="resenas" className="text-2xl font-bold text-gray-900">¿Qué dicen los clientes?</h2>
             <p className="mt-3 leading-relaxed text-gray-700">
-              {facts.reviews.count} reseñas verificadas por compra, con una calificación promedio de{' '}
+              {facts.reviews.count} reseñas de clientes, con una calificación promedio de{' '}
               {facts.reviews.average?.toLocaleString('es-CO')} de 5.
             </p>
           </section>

@@ -3,6 +3,7 @@ import { Plus, Search } from 'lucide-react'
 import { PrismaProductRepository } from '@/infrastructure/repositories/PrismaProductRepository'
 import { prisma } from '@/infrastructure/database/prisma-client'
 import { DeleteProductButton } from '@/components/admin/DeleteProductButton'
+import { DuplicateProductButton } from '@/components/admin/DuplicateProductButton'
 import { CategoryFilterSelect } from '@/components/admin/CategoryFilterSelect'
 
 function formatCOP(cents: number): string {
@@ -138,6 +139,7 @@ export default async function AdminProductosPage({ searchParams }: PageProps) {
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <span className="flex items-center justify-end gap-3">
+                      <DuplicateProductButton id={p.id} name={p.name} />
                       <DeleteProductButton id={p.id} name={p.name} />
                       <Link
                         href={`/admin/productos/${p.id}`}

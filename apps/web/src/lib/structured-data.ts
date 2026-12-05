@@ -27,7 +27,7 @@ import type {
   OemReference,
   Product,
 } from '@h2r/domain'
-import { formatYearRange } from '@h2r/domain'
+import { formatYearRange, kitPath, type KitKind } from '@h2r/domain'
 import { absoluteUrl, SITE_NAME, SITE_URL } from './seo'
 
 /** Un nodo JSON-LD cualquiera. Se mantiene laxo a propósito: schema.org es abierto. */
@@ -330,6 +330,8 @@ export interface KitJsonLdInput {
   price: number
   availableUnits: number
   images: string[]
+  /** KIT (default) o COMBO: decide la URL canónica. */
+  kind?: KitKind
 }
 
 /**
@@ -338,7 +340,7 @@ export interface KitJsonLdInput {
  * `InStock` — un kit sin disponibilidad no se publica y no llega aquí.
  */
 export function kitJsonLd(kit: KitJsonLdInput): JsonLdNode {
-  const url = absoluteUrl(`/kits/${kit.slug}`)
+  const url = absoluteUrl(kitPath(kit.kind ?? 'KIT', kit.slug))
   return compact({
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -359,17 +361,17 @@ export function kitJsonLd(kit: KitJsonLdInput): JsonLdNode {
   })
 }
 
-/** `ItemList` de `/kits`, en el orden en que se ven. */
-export function kitItemListJsonLd(kits: { name: string; slug: string }[]): JsonLdNode {
+/** `ItemList` de `/kits` o `/combos`, en el orden en que se ven. */
+export function kitItemListJsonLd(kits: { name: string; slug: string; kind?: KitKind }[], listName = 'Kits de mantenimiento'): JsonLdNode {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Kits de mantenimiento',
+    name: listName,
     numberOfItems: kits.length,
     itemListElement: kits.map((kit, index) => ({
       '@type': 'ListItem',
       position: index + 1,
-      url: absoluteUrl(`/kits/${kit.slug}`),
+      url: absoluteUrl(kitPath(kit.kind ?? 'KIT', kit.slug)),
       name: kit.name,
     })),
   }

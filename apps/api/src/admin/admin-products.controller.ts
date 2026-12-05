@@ -5,7 +5,9 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express'
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger'
 import {
+  DuplicateProduct,
   IProductRepository,
+  IProductDuplicator,
   IProductDescriptionRepository,
   ICrossSellRepository,
   SetProductCrossSells,
@@ -37,7 +39,7 @@ const ERROR_HTTP_STATUS: Record<string, number> = {
 @Controller('admin/products')
 export class AdminProductsController {
   constructor(
-    @Inject(PRODUCT_REPOSITORY) private readonly productRepo: IProductRepository,
+    @Inject(PRODUCT_REPOSITORY) private readonly productRepo: IProductRepository & IProductDuplicator,
     @Inject(PRODUCT_DESCRIPTION_REPOSITORY) private readonly descRepo: IProductDescriptionRepository,
     @Inject(CROSS_SELL_REPOSITORY) private readonly crossSellRepo: ICrossSellRepository,
     private readonly prisma: PrismaService,
@@ -74,6 +76,19 @@ export class AdminProductsController {
     this.indexNow.notifyProduct(created.slug)
 
     return created
+  }
+
+  @Post(':id/duplicate')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Duplicar producto (copia inactiva, stock 0, SKU/slug únicos, fitments sin verificar)' })
+  async duplicate(@Param('id') id: string) {
+    const result = await new DuplicateProduct(this.productRepo).execute(id)
+    if (!result.ok) {
+      const status = ERROR_HTTP_STATUS[result.error.code] ?? 500
+      throw new HttpException(result.error.message, status)
+    }
+    // Sin IndexNow: la copia nace inactiva y su ficha no es pública.
+    return { id: result.value.id, name: result.value.name }
   }
 
   @Put(':id')

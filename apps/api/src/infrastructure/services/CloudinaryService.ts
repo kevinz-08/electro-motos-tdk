@@ -20,17 +20,30 @@ export class CloudinaryService {
     })
   }
 
+  /**
+   * @param storeResized true = "transformación al subir": Cloudinary GUARDA la imagen ya limitada
+   *   a `transform.width` y con calidad automática, en vez del original (una foto de celular de
+   *   3–5 MB queda en ~150–300 KB). Ahorra almacenamiento; la imagen nunca se muestra más grande
+   *   que ese ancho, así que no se pierde nada visible. El original NO se conserva.
+   */
   private async uploadImage(
     file: Buffer,
     folder: string,
     publicIdPrefix: string,
     transform: { width: number; crop?: string },
+    { storeResized = false }: { storeResized?: boolean } = {},
   ): Promise<UploadResult> {
     const uploaded = await new Promise<{ public_id: string; width: number; height: number }>(
       (resolve, reject) => {
         cloudinary.uploader
           .upload_stream(
-            { folder, public_id: `${publicIdPrefix}-${Date.now()}` },
+            {
+              folder,
+              public_id: `${publicIdPrefix}-${Date.now()}`,
+              ...(storeResized && {
+                transformation: [{ width: transform.width, crop: transform.crop ?? 'limit', quality: 'auto:good' }],
+              }),
+            },
             (error, result) => {
               if (error || !result) { reject(error ?? new Error('Upload failed')); return }
               resolve({ public_id: result.public_id, width: result.width, height: result.height })
@@ -73,15 +86,24 @@ export class CloudinaryService {
     return this.uploadImage(file, 'h2r-online-store/promo-modal', `promo-${variant}`, { width, crop: 'limit' })
   }
 
-  /** Imagen del kit (home y /kits): banner ancho en desktop (1600px), 1080px en mobile. */
+  /**
+   * Imagen del kit o combo (home, /kits y /combos; ambos usan esta subida): banner ancho en desktop
+   * (1600px), 1080px en mobile. Se guarda ya redimensionada (`storeResized`, README §35.6).
+   */
   async uploadKitImage(file: Buffer, slug: string, variant: 'desktop' | 'mobile' = 'desktop'): Promise<UploadResult> {
     const width = variant === 'mobile' ? 1080 : 1600
-    return this.uploadImage(file, 'h2r-online-store/kits', `${slug}-${variant}`, { width, crop: 'limit' })
+    return this.uploadImage(file, 'h2r-online-store/kits', `${slug}-${variant}`, { width, crop: 'limit' }, { storeResized: true })
   }
 
   /** Foto del revisor tecnico (Fase 5, H-21): cuadrada, 800 px alcanzan para la pagina de autor. */
   async uploadReviewerPhoto(file: Buffer, slug: string): Promise<UploadResult> {
     return this.uploadImage(file, 'h2r-online-store/reviewers', slug, { width: 800, crop: 'limit' })
+  }
+
+  /** Foto de una reseña abierta (README §35.4). Se guarda ya redimensionada (`storeResized`, README §35.6). */
+  async uploadReviewImage(file: Buffer, productId: string): Promise<UploadResult> {
+    const safeId = productId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'producto'
+    return this.uploadImage(file, 'h2r-online-store/reviews', safeId, { width: 1000, crop: 'limit' }, { storeResized: true })
   }
 
   async deleteImage(publicId: string): Promise<void> {

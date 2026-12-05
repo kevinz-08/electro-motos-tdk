@@ -32,9 +32,9 @@ export function SoldCountBadge({
 export interface RatingSummary {
   /** Promedio 1–5 con decimales. */
   average: number
-  /** Reseñas aprobadas. */
+  /** Reseñas publicadas. */
   count: number
-  /** 0–100, redondeado. */
+  /** 0–100, redondeado: reseñas de 4 o 5 estrellas. */
   recommendPercent: number
 }
 
@@ -73,7 +73,7 @@ export function RatingSummaryRow({ summary, minCount }: { summary: RatingSummary
       </a>
       <span className="text-gray-300" aria-hidden="true">·</span>
       <span className="text-green-700 font-medium">
-        {summary.recommendPercent}% de clientes recomiendan este producto
+        {summary.recommendPercent}% lo califica con 4 o 5 estrellas
       </span>
     </div>
   )

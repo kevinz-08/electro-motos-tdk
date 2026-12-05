@@ -84,6 +84,7 @@ function toDomain(
     paymentProvider: o.paymentProvider as PaymentProvider,
     codDepositAmount: o.codDepositAmount,
     codShippingDue: o.codShippingDue,
+    bundleDiscountAmount: o.bundleDiscountAmount ?? 0,
     shippingTotal: o.shippingTotal,
     createdAt: o.createdAt,
     items: o.items?.map(toDomainItem),
@@ -187,6 +188,8 @@ export class PrismaOrderRepository implements IOrderRepository {
         paymentProvider: input.paymentProvider,
         shippingTotal: input.shippingTotal,
         codShippingDue: input.codShippingDue ?? 0,
+        bundleDiscountAmount: input.bundleDiscountAmount ?? 0,
+        ...(input.bundles?.length ? { bundles: input.bundles as unknown as Prisma.InputJsonValue } : {}),
         items: {
           create: input.items, // { productId, quantity, priceAtPurchase }[]
         },
@@ -227,6 +230,8 @@ export class PrismaOrderRepository implements IOrderRepository {
           paymentProvider: input.paymentProvider,
           shippingTotal: input.shippingTotal,
           codShippingDue: input.codShippingDue ?? 0,
+          bundleDiscountAmount: input.bundleDiscountAmount ?? 0,
+          ...(input.bundles?.length ? { bundles: input.bundles as unknown as Prisma.InputJsonValue } : {}),
           items: { create: input.items },
           payment: {
             create: { provider: input.paymentProvider, amount: input.total, status: 'APPROVED' },

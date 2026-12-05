@@ -1,10 +1,10 @@
 import {
   BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpException, Inject, NotFoundException, Param, Post, Put,
-  UploadedFile, UseInterceptors,
+  Query, UploadedFile, UseInterceptors,
 } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { computeKitAvailability, computeKitPrice, IKitRepository, SetKit } from '@h2r/domain'
+import { computeKitAvailability, computeKitPrice, IKitRepository, KIT_KINDS, SetKit, type KitKind } from '@h2r/domain'
 import { KIT_REPOSITORY } from '../infrastructure/injection-tokens'
 import { PrismaService } from '../infrastructure/database/prisma.service'
 import { Roles } from '../auth/decorators/roles.decorator'
@@ -21,7 +21,10 @@ const ERROR_HTTP_STATUS: Record<string, number> = {
   INTERNAL_ERROR: 500,
 }
 
-/** Administración de kits de productos (docs/seo/plan-kits.md, Fase 4 ítem 8). */
+/**
+ * Administración de kits y combos (docs/seo/plan-kits.md, README §35.3). Ambos viven en la
+ * tabla Kit y se distinguen por `kind`; /admin/kits y /admin/combos usan estos endpoints.
+ */
 @ApiTags('admin / kits')
 @ApiBearerAuth('access-token')
 @Roles('ADMIN')
@@ -76,10 +79,11 @@ export class AdminKitsController {
    * tienda pública nunca los muestra.
    */
   @Get()
-  @ApiOperation({ summary: 'Listar kits (incluye inactivos y sin disponibilidad)' })
-  async list() {
+  @ApiOperation({ summary: 'Listar kits o combos (incluye inactivos y sin disponibilidad). ?kind=KIT|COMBO filtra.' })
+  async list(@Query('kind') kind?: string) {
+    const kindFilter = KIT_KINDS.includes(kind as KitKind) ? { kind: kind as KitKind } : {}
     const kits = await this.prisma.client.kit.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, ...kindFilter },
       orderBy: { createdAt: 'desc' },
       include: {
         items: {
@@ -112,6 +116,7 @@ export class AdminKitsController {
       description: kit.description,
       discountCents: kit.discountCents,
       modelId: kit.modelId,
+      kind: kit.kind,
       desktopImageUrl: kit.desktopImageUrl,
       desktopImagePublicId: kit.desktopImagePublicId,
       mobileImageUrl: kit.mobileImageUrl,
@@ -175,6 +180,8 @@ export class AdminKitsController {
       description: dto.description,
       discountCents: dto.discountCents,
       modelId: dto.modelId,
+      // Al editar sin `kind` se conserva el tipo actual (un combo no se vuelve kit por omisión).
+      kind: dto.kind ?? previous?.kind,
       desktopImageUrl: dto.desktopImageUrl,
       desktopImagePublicId: dto.desktopImagePublicId,
       mobileImageUrl: dto.mobileImageUrl,
@@ -194,7 +201,7 @@ export class AdminKitsController {
 
   private toSummary(kit: {
     id: string; name: string; slug: string; discountCents: number; isActive: boolean
-    modelId: string | null
+    modelId: string | null; kind: KitKind
     model: { name: string; brand: { name: string } } | null
     items: Array<{ quantity: number; product: { price: number; stock: number; isActive: boolean; deletedAt: Date | null } }>
   }) {
@@ -204,6 +211,7 @@ export class AdminKitsController {
       id: kit.id,
       name: kit.name,
       slug: kit.slug,
+      kind: kit.kind,
       isActive: kit.isActive,
       itemCount: kit.items.length,
       modelLabel: kit.model ? `${kit.model.brand.name} ${kit.model.name}` : null,

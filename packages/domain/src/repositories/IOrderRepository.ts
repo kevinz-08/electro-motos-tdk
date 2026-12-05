@@ -5,6 +5,7 @@
  * Los use cases CreateOrder y ConfirmPayment dependen de esta interfaz.
  */
 import { Order, OrderStatus, OrderItem, ShippingAddress, BuyerInfo, PaymentProvider, PaymentStatus, DeliveryMethod, CustomerIdentity } from '@/domain/entities/Order'
+import type { AppliedBundle } from '@/domain/entities/Kit'
 import { ShipmentStatus } from '@/domain/entities/Shipment'
 
 /**
@@ -61,6 +62,10 @@ export interface CreateOrderInput {
   couponCode?: string
   /** Centavos COP descontados por el cupón. 0 si no se usó cupón. */
   discountAmount?: number
+  /** Centavos COP descontados por kits/combos completos (ya restados de `total`). 0 = ninguno. */
+  bundleDiscountAmount?: number
+  /** Detalle de los kits/combos descontados (se guarda como JSON en el pedido). */
+  bundles?: AppliedBundle[]
   /**
    * Uso del cupón a registrar en CouponRedemption dentro de la misma transacción del pedido
    * (RESERVED en create, CONFIRMED en createPaidOrder). userId/buyerIdKey se toman del pedido.

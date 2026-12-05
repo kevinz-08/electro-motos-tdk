@@ -81,8 +81,9 @@ interface VendeloCreateOrderBody {
 }
 
 /**
- * Reparte el anticipo COD ya pagado por Wompi entre las líneas del pedido, en proporción a
- * su valor, para que el repartidor cobre `subtotal - anticipo` en la puerta.
+ * Reparte el anticipo COD ya pagado por Wompi (más el descuento de kits/combos) entre las
+ * líneas del pedido, en proporción a su valor, para que el repartidor cobre
+ * `subtotal - descuento - anticipo` en la puerta.
  *
  * Vendelo no confirmó el esquema de `discounts` (ver comentario en createOrder), así que el
  * anticipo se refleja en `unit_price`. Devuelve el precio unitario por línea en centavos
@@ -202,7 +203,11 @@ export class VendeloService implements IVendeloShippingPort {
 
     // COD con anticipo: el repartidor solo cobra el saldo. Si el anticipo cubre todo el
     // subtotal, el pedido ya está pagado: va como EXTERNAL_PAYMENT a precio completo.
-    const depositCents = order.paymentProvider === 'COD' ? (order.codDepositAmount ?? 0) : 0
+    // El descuento de kits/combos (README §35.3) se reparte igual que el anticipo: el cliente
+    // nunca paga en la puerta la suma de precios sin descuento.
+    const depositCents = order.paymentProvider === 'COD'
+      ? (order.codDepositAmount ?? 0) + (order.bundleDiscountAmount ?? 0)
+      : 0
     const items = order.items ?? []
     const unitPricesCents = prorateDepositIntoUnitPrices(items, depositCents)
     const fullyPrepaid = unitPricesCents === null

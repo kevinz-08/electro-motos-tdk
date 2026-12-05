@@ -1,6 +1,6 @@
 import {
-  IsArray, IsDateString, IsEmail, IsEnum, IsInt, IsNotEmpty, IsOptional, MaxLength,
-  IsString, Matches, Min, MinLength, ValidateNested, ValidateIf,
+  ArrayMaxSize, IsArray, IsDateString, IsEmail, IsEnum, IsInt, IsNotEmpty, IsOptional, MaxLength,
+  IsString, Matches, Max, Min, MinLength, ValidateNested, ValidateIf,
 } from 'class-validator'
 import { Type, Transform } from 'class-transformer'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
@@ -45,6 +45,12 @@ export class BuyerInfoDto {
 export class OrderItemDto {
   @ApiProperty() @IsString() @IsNotEmpty() productId: string
   @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) quantity: number
+}
+
+/** Kit/combo agregado desde la tienda (README §35.3). El descuento lo calcula el servidor. */
+export class OrderBundleDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) kitId: string
+  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) @Max(999) quantity: number
 }
 
 export class CreateOrderDto {
@@ -97,4 +103,12 @@ export class CreateOrderDto {
   @IsString()
   @Transform(({ value }: { value: string }) => value?.toUpperCase().trim())
   couponCode?: string
+
+  @ApiPropertyOptional({ type: [OrderBundleDto], description: 'Kits/combos agregados desde la tienda. Solo id y cantidad: el descuento sale de la BD' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => OrderBundleDto)
+  bundles?: OrderBundleDto[]
 }

@@ -146,4 +146,29 @@ describe('AdminKitsController', () => {
     expect(kitRepo.softDelete).toHaveBeenCalledWith('k1')
     expect(out).toEqual({ success: true })
   })
+
+  it('list: ?kind=COMBO filtra por tipo; un valor desconocido no filtra', async () => {
+    prisma.client.kit.findMany.mockResolvedValue([])
+    await controller.list('COMBO')
+    expect(prisma.client.kit.findMany.mock.calls[0][0].where).toEqual({ deletedAt: null, kind: 'COMBO' })
+    await controller.list('OTRO')
+    expect(prisma.client.kit.findMany.mock.calls[1][0].where).toEqual({ deletedAt: null })
+  })
+
+  it('create: guarda el tipo COMBO', async () => {
+    kitRepo.slugExists.mockResolvedValue(false)
+    kitRepo.findProducts.mockResolvedValue([{ id: 'A', price: 100000 }, { id: 'B', price: 50000 }])
+    kitRepo.save.mockImplementation(async (input) => ({ ...input, id: 'k1' }))
+    await controller.create({ ...validDto, kind: 'COMBO' })
+    expect(kitRepo.save).toHaveBeenCalledWith(expect.objectContaining({ kind: 'COMBO' }))
+  })
+
+  it('update sin kind: conserva el tipo actual (un combo no se vuelve kit)', async () => {
+    kitRepo.findById.mockResolvedValue({ kind: 'COMBO', desktopImagePublicId: null, mobileImagePublicId: null })
+    kitRepo.slugExists.mockResolvedValue(false)
+    kitRepo.findProducts.mockResolvedValue([{ id: 'A', price: 100000 }, { id: 'B', price: 50000 }])
+    kitRepo.save.mockImplementation(async (input) => ({ ...input }))
+    await controller.update('k1', validDto)
+    expect(kitRepo.save).toHaveBeenCalledWith(expect.objectContaining({ kind: 'COMBO' }))
+  })
 })

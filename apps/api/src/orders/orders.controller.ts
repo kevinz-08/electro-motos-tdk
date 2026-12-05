@@ -6,11 +6,12 @@ import { Throttle } from '@nestjs/throttler'
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
 import {
   IOrderRepository, IProductRepository, IPaymentService, IVendeloShippingPort,
-  ICouponRepository, CreateOrder, QuoteShipping, ValidateCoupon, OrderStatus,
+  ICouponRepository, IBundlePricingSource, CreateOrder, QuoteShipping, ValidateCoupon, OrderStatus,
 } from '@h2r/domain'
 import {
   ORDER_REPOSITORY, PRODUCT_REPOSITORY, PAYMENT_SERVICE, VENDELO_SHIPPING_PORT,
   COUPON_REPOSITORY,
+  KIT_REPOSITORY,
 } from '../infrastructure/injection-tokens'
 import { MercadoPagoService } from '../infrastructure/services/MercadoPagoService'
 import { WompiService } from '../infrastructure/services/WompiService'
@@ -43,6 +44,7 @@ export class OrdersController {
     @Inject(PAYMENT_SERVICE)        private readonly wompiService: IPaymentService,
     @Inject(VENDELO_SHIPPING_PORT)  private readonly shippingPort: IVendeloShippingPort,
     @Inject(COUPON_REPOSITORY)      private readonly couponRepo: ICouponRepository,
+    @Inject(KIT_REPOSITORY)         private readonly bundleSource: IBundlePricingSource,
     private readonly mercadoPagoService: MercadoPagoService,
     private readonly emailService: ResendEmailService,
     private readonly emailQueue: EmailQueueService,
@@ -111,11 +113,13 @@ export class OrdersController {
       paymentService,
       new QuoteShipping(this.productRepo, this.shippingPort),
       new ValidateCoupon(this.couponRepo, this.orderRepo),
+      this.bundleSource,
     )
     const result = await useCase.execute({
       userId: user?.id ?? null,
       contactEmail,
       items: dto.items,
+      bundles: dto.bundles,
       shippingAddress: dto.shippingAddress,
       buyer: dto.buyer,
       paymentProvider: dto.paymentProvider,

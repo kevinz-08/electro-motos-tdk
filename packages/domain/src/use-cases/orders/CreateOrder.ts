@@ -1,5 +1,7 @@
 import { IOrderRepository, CreateOrderInput } from '@/domain/repositories/IOrderRepository'
 import { IProductRepository } from '@/domain/repositories/IProductRepository'
+import type { IBundlePricingSource } from '@/domain/repositories/IKitRepository'
+import { computeBundleDiscount, type AppliedBundle, type BundleRequest } from '@/domain/entities/Kit'
 import { IPaymentService, PaymentResult } from '@/domain/services/IPaymentService'
 import { Order, ShippingAddress, BuyerInfo, PaymentProvider, DeliveryMethod, normalizeBuyerIdKey } from '@/domain/entities/Order'
 import { couponRequiresUniqueRedemption } from '@/domain/entities/Coupon'
@@ -18,6 +20,11 @@ export interface CreateOrderUseCaseInput {
   // Intencionalmente sin `price`: el precio siempre se lee de la BD en el use case
   // para prevenir manipulación de precios desde el cliente.
   items: Array<{ productId: string; quantity: number }>
+  /**
+   * Kits/combos que el cliente agregó desde la tienda (README §35.3). Solo se confía en el
+   * id y la cantidad: el descuento sale de la BD y solo aplica si `items` completa el kit.
+   */
+  bundles?: BundleRequest[]
   shippingAddress: ShippingAddress
   buyer: BuyerInfo
   paymentProvider: PaymentProvider
@@ -69,7 +76,8 @@ export interface CreateOrderOutput {
  * Flujo para pasarelas online (WOMPI/MERCADO_PAGO):
  *   1. Para cada ítem: validar cantidad > 0, buscar el producto, verificar que esté activo,
  *      verificar que haya stock suficiente.
- *   2. Calcular el subtotal de productos sumando precio × cantidad de cada ítem.
+ *   2. Calcular el subtotal de productos sumando precio × cantidad de cada ítem y restar el
+ *      descuento de los kits/combos completos (computeBundleDiscount, con datos de la BD).
  *   3. Si chargeShippingOnline: cotizar el flete (delegando a QuoteShipping, que ya
  *      resuelve peso/dimensiones reales y el umbral de envío gratis) y sumarlo al total
  *      — así Wompi/MercadoPago cobran producto + flete en un solo cargo. Cualquier falla
@@ -109,6 +117,7 @@ export class CreateOrder {
     private readonly paymentService: IPaymentService,
     private readonly quoteShipping?: QuoteShipping,
     private readonly validateCoupon?: ValidateCoupon,
+    private readonly bundleSource?: IBundlePricingSource,
   ) {}
 
   async execute(input: CreateOrderUseCaseInput): Promise<Result<CreateOrderOutput>> {
@@ -169,6 +178,25 @@ export class CreateOrder {
         _parentCategoryId: found.parentCategoryId ?? null,
       })
       productSubtotal += found.price * item.quantity
+    }
+
+    // 1b. Descuento de kits/combos completos. Ids y cantidades vienen del cliente; el descuento
+    // y los productos de cada kit, de la BD. Se acumula con el cupón (ambos se restan del total).
+    let bundleDiscountAmount = 0
+    let appliedBundles: AppliedBundle[] = []
+    const bundleRequests = (input.bundles ?? []).filter((b) => b.kitId && b.quantity > 0)
+    if (bundleRequests.length > 0) {
+      if (!this.bundleSource) {
+        return err(new AppError('INTERNAL_ERROR', 'Descuento de kits no disponible'))
+      }
+      const definitions = await this.bundleSource.findBundlesForPricing([...new Set(bundleRequests.map((b) => b.kitId))])
+      const bundleResult = computeBundleDiscount(
+        resolvedItems.map((i) => ({ productId: i.productId, quantity: i.quantity, price: i.priceAtPurchase })),
+        bundleRequests,
+        definitions,
+      )
+      bundleDiscountAmount = Math.min(bundleResult.discountTotal, productSubtotal)
+      appliedBundles = bundleResult.applied
     }
 
     // 2. Validar y aplicar cupón si se proporcionó uno.
@@ -263,7 +291,7 @@ export class CreateOrder {
       }
     }
 
-    const total = Math.max(0, productSubtotal - discountAmount + shippingTotal)
+    const total = Math.max(0, productSubtotal - bundleDiscountAmount - discountAmount + shippingTotal)
 
     const createInput: CreateOrderInput = {
       userId: input.userId,
@@ -280,6 +308,7 @@ export class CreateOrder {
       couponCode: input.couponCode,
       discountAmount,
       couponRedemption,
+      ...(bundleDiscountAmount > 0 ? { bundleDiscountAmount, bundles: appliedBundles } : {}),
     }
 
     // COD con anticipo: el pedido queda AWAITING_DEPOSIT y se cobra el anticipo por Wompi.

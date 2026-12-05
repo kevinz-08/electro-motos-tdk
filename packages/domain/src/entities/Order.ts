@@ -250,6 +250,11 @@ export interface Order {
    * 0 o ausente = envío gratis, retiro en tienda, pedido online o cotización fallida.
    */
   codShippingDue?: number
+  /**
+   * Descuento de kits/combos completos (centavos COP), ya restado de `total` (README §35.3).
+   * 0 o ausente = ninguno. Vendelo lo descuenta del cobro en la puerta en COD.
+   */
+  bundleDiscountAmount?: number
   /** Fecha de creación del pedido */
   createdAt: Date
   /** Ítems del pedido. Opcional — depende de si el query los incluye (include: { items: true }) */

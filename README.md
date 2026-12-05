@@ -2373,3 +2373,30 @@ Adaptado de `motek-ecommerce-web`. Sirve para crear variantes (otra moto, otra m
 
 - **Fitments (compatibilidad verificada por modelo de moto):** se copian **sin verificar** (`verified = false`). Una variante suele ser para otra moto; así no se publica en la ficha ni en los hubs una compatibilidad equivocada. El admin los revisa en el editor de compatibilidades del mismo formulario.
 - **Imágenes compartidas:** borrar una imagen desde la copia solo la quita de la copia (no se borra de Cloudinary).
+
+### 35.3 Combos y descuento de kits/combos en el carrito
+
+**Qué es un combo:** productos para **distintas partes de una misma moto** (frenos, transmisión, iluminación…). Un **kit** son productos que van juntos en un mismo trabajo. Funcionan igual; cambian la ruta y el diseño.
+
+**Lógica compartida (no copiada):** kits y combos viven en la misma tabla `Kit`, distinguidos por `kind` (`KIT` | `COMBO`). Comparten precio (suma − descuento), disponibilidad (stock de cada producto), validaciones (`SetKit`), imágenes, caché y "agregar al carrito".
+
+| | Kits | Combos |
+|---|---|---|
+| Tienda | `/kits`, `/kits/[slug]` | `/combos`, `/combos/[slug]` (diseño propio, productos agrupados por parte de la moto) |
+| Admin | `/admin/kits` | `/admin/combos` (mismo formulario, `kind` fijo) |
+| API | `GET /admin/kits?kind=KIT` | `GET /admin/kits?kind=COMBO` |
+| Sitemap | `sitemap-kits.xml` | `sitemap-combos.xml` |
+
+- Un slug es único entre kits **y** combos. Si se abre un kit por `/combos/...` (o al revés) se redirige a su ruta correcta.
+- Al editar sin enviar `kind`, se conserva el tipo actual.
+- Migración `20261204100000_kit_kind_bundle_discount` (aditiva: los kits existentes quedan como `KIT`). Aplicar con `prisma migrate deploy` **antes** de desplegar.
+
+**Descuento en el carrito (antes no se cobraba):** hasta ahora "Agregar kit al carrito" metía los productos sueltos y el cliente pagaba el precio completo, aunque la página mostraba el precio con descuento. Ahora:
+
+1. El carrito guarda qué kits/combos se agregaron (`bundles`: id, nombre, descuento, productos y cuántas veces) además de los productos.
+2. `computeBundleDiscount()` (dominio, `entities/Kit.ts`) calcula el descuento **solo de kits completos**: si el cliente quita o reduce un producto del combo, el descuento desaparece. Dos kits que comparten un producto no se descuentan con las mismas unidades. El descuento por unidad nunca supera la suma actual de sus productos.
+3. El carrito y el checkout muestran la línea "Descuento kits y combos".
+4. Al pagar, el checkout envía `bundles: [{ kitId, quantity }]`. `CreateOrder` **recalcula** el descuento con los kits y precios de la BD (`IBundlePricingSource`, implementado por `PrismaKitRepository`); nunca confía en un monto del cliente. Kits inactivos, borrados o incompletos no descuentan.
+5. El pedido guarda `bundleDiscountAmount` (ya restado de `total`) y `bundles` (JSON con el detalle).
+6. **Se acumula con los cupones:** total = productos − descuento de kits − cupón + flete.
+7. **Pasarelas:** Wompi cobra `order.total` (ya descontado). Mercado Pago recibe una sola línea por el total cuando el total no coincide con la suma de las líneas. **Vendelo en contraentrega** reparte el descuento en el `unit_price` de cada línea (igual que el anticipo), así el repartidor cobra el precio descontado.

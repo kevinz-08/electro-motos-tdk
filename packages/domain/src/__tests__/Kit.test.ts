@@ -2,7 +2,11 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   MAX_KIT_ITEMS,
   MIN_KIT_ITEMS,
+  computeBundleDiscount,
   computeKitAvailability,
+  kitKindLabel,
+  kitPath,
+  type BundleDefinition,
   computeKitPrice,
   isKitItemCompatible,
   isKitVisible,
@@ -174,5 +178,105 @@ describe('SetKit', () => {
     ;(repo.save as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('db'))
     const r = await new SetKit(repo).execute(baseInput)
     expect(!r.ok && r.error.code).toBe('INTERNAL_ERROR')
+  })
+})
+
+describe('SetKit — tipo KIT / COMBO', () => {
+  it('por defecto guarda KIT', async () => {
+    const repo = makeRepo()
+    await new SetKit(repo).execute(baseInput)
+    expect(repo.save).toHaveBeenCalledWith(expect.objectContaining({ kind: 'KIT' }))
+  })
+
+  it('guarda COMBO y usa "combo" en los mensajes', async () => {
+    const repo = makeRepo()
+    await new SetKit(repo).execute({ ...baseInput, kind: 'COMBO' })
+    expect(repo.save).toHaveBeenCalledWith(expect.objectContaining({ kind: 'COMBO' }))
+    const r = await new SetKit(makeRepo()).execute({ ...baseInput, kind: 'COMBO', name: ' ' })
+    expect(!r.ok && r.error.message).toBe('El nombre del combo es obligatorio')
+  })
+
+  it('rechaza un tipo desconocido', async () => {
+    const r = await new SetKit(makeRepo()).execute({ ...baseInput, kind: 'OTRO' as never })
+    expect(!r.ok && r.error.code).toBe('VALIDATION_ERROR')
+  })
+})
+
+describe('kitPath / kitKindLabel', () => {
+  it('cada tipo tiene su ruta y su etiqueta', () => {
+    expect(kitPath('KIT', 'arrastre')).toBe('/kits/arrastre')
+    expect(kitPath('COMBO', 'ns200')).toBe('/combos/ns200')
+    expect(kitKindLabel('KIT')).toBe('kit')
+    expect(kitKindLabel('COMBO')).toBe('combo')
+  })
+})
+
+describe('computeBundleDiscount', () => {
+  const combo = (overrides: Partial<BundleDefinition> = {}): BundleDefinition => ({
+    id: 'k1', name: 'Combo NS200', kind: 'COMBO', discountCents: 20_000, isActive: true, deletedAt: null,
+    items: [{ productId: 'A', quantity: 1 }, { productId: 'B', quantity: 2 }],
+    ...overrides,
+  })
+  const lines = (a: number, b: number) => [
+    { productId: 'A', quantity: a, price: 100_000 },
+    { productId: 'B', quantity: b, price: 50_000 },
+  ]
+
+  it('descuenta un kit completo', () => {
+    const r = computeBundleDiscount(lines(1, 2), [{ kitId: 'k1', quantity: 1 }], [combo()])
+    expect(r.discountTotal).toBe(20_000)
+    expect(r.applied).toEqual([{ kitId: 'k1', name: 'Combo NS200', kind: 'COMBO', quantity: 1, discountPerUnit: 20_000 }])
+  })
+
+  it('no descuenta si el kit quedó incompleto', () => {
+    const r = computeBundleDiscount(lines(1, 1), [{ kitId: 'k1', quantity: 1 }], [combo()])
+    expect(r.discountTotal).toBe(0)
+    expect(r.applied).toEqual([])
+  })
+
+  it('descuenta solo los kits completos, hasta lo pedido', () => {
+    expect(computeBundleDiscount(lines(3, 5), [{ kitId: 'k1', quantity: 3 }], [combo()]).discountTotal).toBe(40_000)
+    expect(computeBundleDiscount(lines(3, 6), [{ kitId: 'k1', quantity: 1 }], [combo()]).discountTotal).toBe(20_000)
+  })
+
+  it('sin solicitud no hay descuento aunque los productos estén en el carrito', () => {
+    expect(computeBundleDiscount(lines(1, 2), [], [combo()]).discountTotal).toBe(0)
+  })
+
+  it('ignora kits inexistentes, inactivos, borrados o sin descuento', () => {
+    const req = [{ kitId: 'k1', quantity: 1 }]
+    expect(computeBundleDiscount(lines(1, 2), req, []).discountTotal).toBe(0)
+    expect(computeBundleDiscount(lines(1, 2), req, [combo({ isActive: false })]).discountTotal).toBe(0)
+    expect(computeBundleDiscount(lines(1, 2), req, [combo({ deletedAt: new Date() })]).discountTotal).toBe(0)
+    expect(computeBundleDiscount(lines(1, 2), req, [combo({ discountCents: 0 })]).discountTotal).toBe(0)
+  })
+
+  it('dos kits que comparten un producto no se descuentan con las mismas unidades', () => {
+    const k2 = combo({ id: 'k2', name: 'Kit A', kind: 'KIT', items: [{ productId: 'A', quantity: 1 }, { productId: 'C', quantity: 1 }] })
+    const ls = [...lines(1, 2), { productId: 'C', quantity: 1, price: 30_000 }]
+    const r = computeBundleDiscount(ls, [{ kitId: 'k1', quantity: 1 }, { kitId: 'k2', quantity: 1 }], [combo(), k2])
+    expect(r.applied.map((a) => a.kitId)).toEqual(['k1'])
+    expect(r.discountTotal).toBe(20_000)
+  })
+
+  it('suma solicitudes repetidas del mismo kit', () => {
+    const r = computeBundleDiscount(lines(2, 4), [{ kitId: 'k1', quantity: 1 }, { kitId: 'k1', quantity: 1 }], [combo()])
+    expect(r.applied[0]!.quantity).toBe(2)
+  })
+
+  it('el descuento por unidad no supera la suma actual de sus productos', () => {
+    const cheap = [{ productId: 'A', quantity: 1, price: 5_000 }, { productId: 'B', quantity: 2, price: 1_000 }]
+    expect(computeBundleDiscount(cheap, [{ kitId: 'k1', quantity: 1 }], [combo()]).discountTotal).toBe(7_000)
+  })
+
+  it('ignora cantidades no válidas', () => {
+    const r = computeBundleDiscount(
+      [{ productId: 'A', quantity: 0, price: 1 }, ...lines(1, 2)],
+      [{ kitId: 'k1', quantity: -1 }, { kitId: 'k1', quantity: 1 }],
+      [combo({ items: [{ productId: 'A', quantity: 1 }, { productId: 'B', quantity: 2 }] })],
+    )
+    expect(r.discountTotal).toBe(20_000)
+    expect(computeBundleDiscount(lines(1, 2), [{ kitId: 'k1', quantity: 1 }], [combo({ items: [{ productId: 'A', quantity: 0 }] })]).discountTotal).toBe(0)
+    expect(computeBundleDiscount(lines(1, 2), [{ kitId: 'k1', quantity: 1 }], [combo({ items: [] })]).discountTotal).toBe(0)
   })
 })

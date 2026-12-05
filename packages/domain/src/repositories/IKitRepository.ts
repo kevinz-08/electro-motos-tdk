@@ -1,4 +1,4 @@
-import type { Kit } from '@/domain/entities/Kit'
+import type { BundleDefinition, Kit, KitKind } from '@/domain/entities/Kit'
 
 export interface KitItemInput {
   productId: string
@@ -13,6 +13,7 @@ export interface SaveKitInput {
   description: string | null
   discountCents: number
   modelId: string | null
+  kind: KitKind
   desktopImageUrl: string | null
   desktopImagePublicId: string | null
   mobileImageUrl: string | null
@@ -43,4 +44,12 @@ export interface IKitRepository {
   findProducts(ids: readonly string[]): Promise<Array<{ id: string; price: number }>>
 
   softDelete(id: string): Promise<void>
+}
+
+/**
+ * Lectura de kits/combos para cobrar su descuento en CreateOrder (README §35.3).
+ * Devuelve los kits con esos ids (incluidos inactivos o borrados: el cálculo los descarta).
+ */
+export interface IBundlePricingSource {
+  findBundlesForPricing(ids: readonly string[]): Promise<BundleDefinition[]>
 }

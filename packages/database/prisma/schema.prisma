@@ -78,6 +78,15 @@ enum PartType {
   GENERICO
 }
 
+/// Presentación de un Kit en la tienda. Comparten tablas, precio, disponibilidad y
+/// descuento en el carrito; solo cambian la ruta (/kits o /combos) y el diseño.
+/// KIT   → productos que van juntos en un mismo trabajo (ej. kit de arrastre).
+/// COMBO → productos para distintas partes de una misma moto.
+enum KitKind {
+  KIT
+  COMBO
+}
+
 enum CouponScope {
   STORE // aplica a toda la tienda
   CATEGORY // aplica a una o más categorías (y sus subcategorías en cascada)
@@ -299,6 +308,8 @@ model Kit {
   discountCents Int       @default(0)
   /// Modelo de moto al que se asocia, para agruparlo en su hub. Null = kit generico.
   modelId       String?
+  /// KIT o COMBO. Decide en qué ruta y con qué diseño se muestra.
+  kind          KitKind   @default(KIT)
   /// Imagen del kit para desktop y mobile (Cloudinary). Opcionales: sin ellas la tienda
   /// usa la foto del primer producto del kit. Se muestran en la home y en /kits.
   desktopImageUrl      String?
@@ -313,7 +324,7 @@ model Kit {
   model         MotorcycleModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
   items         KitItem[]
 
-  @@index([isActive, deletedAt])
+  @@index([kind, isActive, deletedAt])
   @@index([modelId])
 }
 
@@ -522,6 +533,11 @@ model Order {
   couponCode         String?
   /// centavos COP — monto descontado por el cupón. 0 si no se aplicó cupón.
   discountAmount     Int               @default(0)
+  /// centavos COP — descuento de kits/combos completos en el pedido (README §35.3). Ya restado de `total`.
+  /// Lo calcula CreateOrder con los descuentos y precios de la BD, nunca con valores del cliente.
+  bundleDiscountAmount Int             @default(0)
+  /// Foto de los kits/combos aplicados: [{ kitId, name, kind, quantity, discountPerUnit }]. null = ninguno.
+  bundles            Json?
   createdAt          DateTime          @default(now())
   user               User?             @relation(fields: [userId], references: [id])
   coupon             Coupon?           @relation(fields: [couponCode], references: [code])

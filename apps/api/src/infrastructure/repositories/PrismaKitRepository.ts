@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
-import type { IKitRepository, Kit, SaveKitInput } from '@h2r/domain'
+import type { BundleDefinition, IBundlePricingSource, IKitRepository, Kit, KitKind, SaveKitInput } from '@h2r/domain'
 import { PrismaService } from '../database/prisma.service'
 
 type PrismaKitRow = {
   id: string; name: string; slug: string; description: string | null
-  discountCents: number; modelId: string | null; isActive: boolean
+  discountCents: number; modelId: string | null; kind: KitKind; isActive: boolean
   desktopImageUrl: string | null; desktopImagePublicId: string | null
   mobileImageUrl: string | null; mobileImagePublicId: string | null
   createdAt: Date; deletedAt: Date | null
@@ -19,6 +19,7 @@ function toDomain(k: PrismaKitRow): Kit {
     description: k.description,
     discountCents: k.discountCents,
     modelId: k.modelId,
+    kind: k.kind,
     desktopImageUrl: k.desktopImageUrl,
     desktopImagePublicId: k.desktopImagePublicId,
     mobileImageUrl: k.mobileImageUrl,
@@ -32,9 +33,9 @@ function toDomain(k: PrismaKitRow): Kit {
 
 const ITEMS_INCLUDE = { items: { orderBy: { order: 'asc' as const } } }
 
-/** Kits de productos (docs/seo/plan-kits.md). */
+/** Kits y combos de productos (docs/seo/plan-kits.md, README §35.3). */
 @Injectable()
-export class PrismaKitRepository implements IKitRepository {
+export class PrismaKitRepository implements IKitRepository, IBundlePricingSource {
   constructor(private readonly prisma: PrismaService) {}
 
   async save(input: SaveKitInput): Promise<Kit> {
@@ -44,6 +45,7 @@ export class PrismaKitRepository implements IKitRepository {
       description: input.description,
       discountCents: input.discountCents,
       modelId: input.modelId,
+      kind: input.kind,
       desktopImageUrl: input.desktopImageUrl,
       desktopImagePublicId: input.desktopImagePublicId,
       mobileImageUrl: input.mobileImageUrl,
@@ -86,6 +88,17 @@ export class PrismaKitRepository implements IKitRepository {
     return this.prisma.client.product.findMany({
       where: { id: { in: [...ids] }, deletedAt: null },
       select: { id: true, price: true },
+    })
+  }
+
+  async findBundlesForPricing(ids: readonly string[]): Promise<BundleDefinition[]> {
+    if (ids.length === 0) return []
+    return this.prisma.client.kit.findMany({
+      where: { id: { in: [...ids] } },
+      select: {
+        id: true, name: true, kind: true, discountCents: true, isActive: true, deletedAt: true,
+        items: { select: { productId: true, quantity: true }, orderBy: { order: 'asc' } },
+      },
     })
   }
 

@@ -832,3 +832,75 @@ describe('CreateOrder', () => {
     })
   })
 })
+
+describe('CreateOrder — descuento de kits/combos', () => {
+  const A = makeProduct({ id: 'A', name: 'Pastillas', price: 100_000 })
+  const B = makeProduct({ id: 'B', name: 'Bujía', price: 50_000 })
+  const combo = {
+    id: 'k1', name: 'Combo NS200', kind: 'COMBO' as const, discountCents: 20_000, isActive: true, deletedAt: null,
+    items: [{ productId: 'A', quantity: 1 }, { productId: 'B', quantity: 2 }],
+  }
+
+  function setup(bundleSource?: { findBundlesForPricing: ReturnType<typeof vi.fn> }) {
+    const productRepo = {
+      findById: vi.fn().mockImplementation(async (id: string) => (id === 'A' ? A : id === 'B' ? B : null)),
+    } as unknown as IProductRepository
+    const create = vi.fn().mockImplementation(async (input) => makeOrder({ total: input.total }))
+    const createPaidOrder = vi.fn().mockImplementation(async (input) => makeOrder({ total: input.total, paymentProvider: 'COD' }))
+    const orderRepo = { create, createPaidOrder } as unknown as IOrderRepository
+    const paymentService = {
+      createTransaction: vi.fn().mockResolvedValue({ externalId: null, reference: 'r', amountInCents: 0, currency: 'COP' }),
+    } as unknown as IPaymentService
+    const useCase = new CreateOrder(orderRepo, productRepo, paymentService, undefined, undefined, bundleSource as never)
+    return { useCase, create, createPaidOrder }
+  }
+
+  const base = {
+    userId: 'user-1',
+    items: [{ productId: 'A', quantity: 1 }, { productId: 'B', quantity: 2 }],
+    shippingAddress: SHIPPING,
+    buyer: { idType: 'CC' as const, idNumber: '1000123456' },
+    paymentProvider: 'WOMPI' as const,
+  }
+
+  it('resta el descuento del combo completo con los datos de la BD', async () => {
+    const source = { findBundlesForPricing: vi.fn().mockResolvedValue([combo]) }
+    const { useCase, create } = setup(source)
+    const r = await useCase.execute({ ...base, bundles: [{ kitId: 'k1', quantity: 1 }] })
+    expect(r.ok).toBe(true)
+    expect(source.findBundlesForPricing).toHaveBeenCalledWith(['k1'])
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      total: 200_000 - 20_000,
+      bundleDiscountAmount: 20_000,
+      bundles: [{ kitId: 'k1', name: 'Combo NS200', kind: 'COMBO', quantity: 1, discountPerUnit: 20_000 }],
+    }))
+  })
+
+  it('no descuenta si el pedido no completa el combo', async () => {
+    const { useCase, create } = setup({ findBundlesForPricing: vi.fn().mockResolvedValue([combo]) })
+    await useCase.execute({ ...base, items: [{ productId: 'A', quantity: 1 }, { productId: 'B', quantity: 1 }], bundles: [{ kitId: 'k1', quantity: 1 }] })
+    const input = create.mock.calls[0]![0]
+    expect(input.total).toBe(150_000)
+    expect(input.bundleDiscountAmount).toBeUndefined()
+  })
+
+  it('aplica también en contraentrega', async () => {
+    const { useCase, createPaidOrder } = setup({ findBundlesForPricing: vi.fn().mockResolvedValue([combo]) })
+    await useCase.execute({ ...base, paymentProvider: 'COD', bundles: [{ kitId: 'k1', quantity: 1 }] })
+    expect(createPaidOrder).toHaveBeenCalledWith(expect.objectContaining({ total: 180_000, bundleDiscountAmount: 20_000 }))
+  })
+
+  it('sin bundles no consulta kits', async () => {
+    const source = { findBundlesForPricing: vi.fn() }
+    const { useCase, create } = setup(source)
+    await useCase.execute(base)
+    expect(source.findBundlesForPricing).not.toHaveBeenCalled()
+    expect(create.mock.calls[0]![0].total).toBe(200_000)
+  })
+
+  it('con bundles pero sin fuente de kits falla en vez de cobrar distinto a lo mostrado', async () => {
+    const { useCase } = setup()
+    const r = await useCase.execute({ ...base, bundles: [{ kitId: 'k1', quantity: 1 }] })
+    expect(!r.ok && r.error.code).toBe('INTERNAL_ERROR')
+  })
+})

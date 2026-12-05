@@ -1,10 +1,10 @@
 import { Type } from 'class-transformer'
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString,
   Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { MAX_KIT_ITEMS, MIN_KIT_ITEMS } from '@h2r/domain'
+import { KIT_KINDS, MAX_KIT_ITEMS, MIN_KIT_ITEMS, type KitKind } from '@h2r/domain'
 
 export class KitItemDto {
   @ApiProperty({ description: 'Id del producto' })
@@ -31,6 +31,10 @@ export class SetKitDto {
   @ApiProperty({ description: 'Centavos COP a descontar de la suma de los productos. 0 = sin descuento' })
   @IsInt() @Min(0)
   discountCents: number
+
+  @ApiPropertyOptional({ enum: KIT_KINDS, default: 'KIT', description: 'KIT (/kits) o COMBO (/combos)' })
+  @IsOptional() @IsIn(KIT_KINDS)
+  kind?: KitKind
 
   @ApiPropertyOptional({ description: 'Id del MotorcycleModel al que se asocia (opcional)' })
   @IsOptional() @IsString() @MaxLength(64)

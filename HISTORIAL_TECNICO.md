@@ -4,6 +4,26 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 206. Combos (dominio y API) y descuento de kits/combos cobrado en el pedido
+
+**Qué se pidió:** una página de combos con la misma funcionalidad de los kits, y que el descuento del kit/combo sí se cobre.
+- **Hallazgo:** el descuento de los kits (`discountCents`) solo se mostraba; el carrito agregaba los productos sueltos y
+  `CreateOrder` cobraba la suma completa.
+- **BD:** migración `20261204100000_kit_kind_bundle_discount`: enum `KitKind`, `Kit.kind` (default `KIT`), índice
+  `[kind, isActive, deletedAt]` (reemplaza `[isActive, deletedAt]`), `Order.bundleDiscountAmount` (CHECK >= 0) y `Order.bundles` (JSONB).
+- **Dominio:** `KitKind`, `KIT_KINDS`, `kitPath()`, `kitKindLabel()`, `computeBundleDiscount()` (solo kits completos, consume
+  unidades para no descontar dos veces, tope en la suma actual). `SetKit` acepta `kind` y adapta los mensajes. `IBundlePricingSource`.
+  `CreateOrder` acepta `bundles` y un 6.º colaborador opcional; resta `bundleDiscountAmount` del total y lo pasa al repositorio
+  (falla con INTERNAL_ERROR si llegan bundles sin fuente, para no cobrar distinto a lo mostrado). `Order.bundleDiscountAmount`.
+- **API:** `PrismaKitRepository` (kind + `findBundlesForPricing`), `SetKitDto.kind`, `GET /admin/kits?kind=`, al editar sin `kind`
+  se conserva el actual. `CreateOrderDto.bundles` (máx. 20). `OrdersController` inyecta `KIT_REPOSITORY` como fuente.
+  `PrismaOrderRepository` (API y web) guarda y mapea el descuento. `VendeloService` resta el descuento en COD (prorrateo en
+  `unit_price`). `MercadoPagoService` envía una sola línea por el total cuando no coincide con la suma de las líneas.
+- **Tests:** dominio (`Kit.test.ts`, `CreateOrder.test.ts`), API (`kits.test.ts`, `VendeloService.test.ts`, `MercadoPagoService.test.ts`).
+- **Decisión:** el descuento de kits se acumula con los cupones.
+
+---
+
 ## 205. Duplicar productos (portado desde motek-ecommerce-web)
 
 **Qué se pidió:** duplicar un producto con su descripción, imágenes, beneficios y demás datos.

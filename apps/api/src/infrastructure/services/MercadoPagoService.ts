@@ -21,16 +21,24 @@ export class MercadoPagoService implements IPaymentService {
     const reference = `ORDER-${order.id}-${Date.now()}`
     const apiUrl = process.env['API_URL'] ?? process.env['NEXTAUTH_URL'] ?? 'http://localhost:3001'
 
-    const response = await preference.create({
-      body: {
-        external_reference: reference,
-        items: order.items.map((item) => ({
+    // Si el total no coincide con la suma de las líneas (descuento de kits/combos, flete
+    // cobrado en línea), se envía una sola línea por el total: MP no admite líneas negativas
+    // y cobrar línea por línea ignoraría el descuento (README §35.3).
+    const itemsSum = order.items.reduce((sum, i) => sum + i.priceAtPurchase * i.quantity, 0)
+    const items = itemsSum === order.total
+      ? order.items.map((item) => ({
           id: item.productId,
           title: `Producto ${item.productId}`,
           quantity: item.quantity,
           unit_price: item.priceAtPurchase / 100,
           currency_id: 'COP',
-        })),
+        }))
+      : [{ id: order.id, title: `Pedido H2R ${order.id}`, quantity: 1, unit_price: order.total / 100, currency_id: 'COP' }]
+
+    const response = await preference.create({
+      body: {
+        external_reference: reference,
+        items,
         back_urls: {
           success: `${process.env['FRONTEND_URL'] ?? 'http://localhost:3000'}/checkout/success`,
           failure: `${process.env['FRONTEND_URL'] ?? 'http://localhost:3000'}/checkout/failure`,

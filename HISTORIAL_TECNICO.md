@@ -4,6 +4,17 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 219. Reseñas: avance automático en móvil
+
+**Qué se pidió:** que la fila de reseñas se desplace sola cada cierto tiempo para mostrarlas todas.
+- `lib/use-auto-scroll.ts`: hook `useAutoScroll(ref, { intervalMs, enabled })` con la lógica que tenía `AutoScrollRow`
+  (pausas al tocar, fuera de pantalla, pestaña oculta, foco, "reducir movimiento"; vuelve al inicio al final; solo < 768px).
+  `AutoScrollRow` lo usa sin cambiar su comportamiento (3,5 s).
+- `ReviewCards`: la fila avanza cada 4,5 s (`enabled: false` mientras el visor está abierto). Con `snap-center`, cada paso
+  deja la siguiente reseña centrada.
+
+---
+
 ## 218. Cards de reseñas parejas y centradas en móvil
 
 **Problema:** con varias reseñas, en la fila deslizable todas se estiran a la altura de la que tiene foto; la de solo texto

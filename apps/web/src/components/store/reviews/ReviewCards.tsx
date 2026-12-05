@@ -3,13 +3,15 @@
 /**
  * Cards de reseñas de la ficha (README §35.4). Todas tienen un recuadro cuadrado arriba: la foto,
  * o el comentario centrado si no hay foto. Fila deslizable con snap centrado en móvil y cuadrícula
- * en escritorio. Tocar el recuadro abre un visor con la foto y la reseña completa.
+ * en escritorio; en móvil avanza sola cada 4,5 s (useAutoScroll). Tocar el recuadro abre un visor
+ * con la foto y la reseña completa.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 import { StarRating } from '@/components/store/ProductTrustSignals'
 import { cloudinaryUrl } from '@/lib/cloudinary'
+import { useAutoScroll } from '@/lib/use-auto-scroll'
 
 export interface ReviewCardData {
   id: string
@@ -24,6 +26,9 @@ const dateFormat = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'sh
 
 export function ReviewCards({ reviews }: { reviews: ReviewCardData[] }) {
   const [zoomed, setZoomed] = useState<ReviewCardData | null>(null)
+  const rowRef = useRef<HTMLUListElement>(null)
+  // En móvil la fila avanza sola para mostrar todas las reseñas; se detiene con el visor abierto.
+  useAutoScroll(rowRef, { intervalMs: 4500, enabled: zoomed === null })
 
   useEffect(() => {
     if (!zoomed) return
@@ -36,7 +41,7 @@ export function ReviewCards({ reviews }: { reviews: ReviewCardData[] }) {
     <>
       {/* Móvil: fila deslizable donde cada card se detiene CENTRADA (snap-center) y el relleno
           lateral deja centradas también la primera y la última. Escritorio: cuadrícula de 3. */}
-      <ul className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-4 px-[max(1rem,calc((100vw_-_min(78vw,320px))/2))] pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible">
+      <ul ref={rowRef} className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-4 px-[max(1rem,calc((100vw_-_min(78vw,320px))/2))] pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible">
         {reviews.map((r) => (
           <li
             key={r.id}

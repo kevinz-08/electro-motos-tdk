@@ -2442,7 +2442,7 @@ Entre el paso 1 y el 2 el código nuevo tolera la tabla mixta: todas las lectura
 - Antispam: 3 envíos cada 10 min por IP, campo trampa oculto (`website`) y **Cloudflare Turnstile** cuando hay claves (`TURNSTILE_SECRET_KEY` en el API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` en la web). Sin claves (desarrollo) Turnstile se omite y queda un aviso en el log.
 - `GET /admin/reviews` (ADMIN, filtros por producto, estrellas y página) y `DELETE /admin/reviews/:id` (ADMIN): borra la fila y su imagen de Cloudinary y revalida la caché.
 
-**Admin `/admin/resenas`:** todas las reseñas publicadas (más recientes primero) con producto, estrellas, nombre, correo, comentario e imagen; filtro por estrellas y búsqueda por producto; botón **Borrar** con confirmación.
+**Admin `/admin/resenas`:** todas las reseñas publicadas (más recientes primero) con producto, estrellas, nombre, correo, comentario e imagen; filtro por estrellas y búsqueda por producto; botón **Borrar** que abre un **modal de confirmación** ("¿Seguro que quieres borrar esta reseña?", con estrellas, autor, producto, comentario y foto de la reseña; avisa que no se puede deshacer y que la foto también se borra; Escape o clic fuera cancelan). Paginación de 50 por página (los controles aparecen con más de 50).
 
 **Turnstile (pendiente del cliente):** crear el widget en Cloudflare (gratis), y configurar `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel) y `TURNSTILE_SECRET_KEY` (Cloud Run).
 

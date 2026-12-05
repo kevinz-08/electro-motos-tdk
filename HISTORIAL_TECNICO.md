@@ -4,6 +4,16 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 220. Admin de reseñas: modal de confirmación al borrar
+
+**Qué se pidió:** al borrar una reseña, un modal que pregunte si se está seguro.
+- `ReviewAdminList`: "Borrar" ya no muestra "Confirmar / No" en la fila; abre un `alertdialog` con la reseña (estrellas,
+  autor, producto, comentario y miniatura), el aviso de que no se puede deshacer (y que se borra la foto si la tiene),
+  "Cancelar" y "Sí, borrar" (con estado "Borrando…"). Escape o clic fuera cancelan salvo mientras borra; el error del API se
+  muestra dentro del modal.
+
+---
+
 ## 219. Reseñas: avance automático en móvil
 
 **Qué se pidió:** que la fila de reseñas se desplace sola cada cierto tiempo para mostrarlas todas.

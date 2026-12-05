@@ -5,10 +5,10 @@
  * `DELETE /admin/reviews/:id` (NestJS), que borra también la foto y revalida la tienda.
  */
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { ExternalLink, Search, Star, Trash2 } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Loader2, Search, Star, Trash2 } from 'lucide-react'
 import { apiClient } from '@/lib/api-client'
 
 export interface AdminReviewRow {
@@ -56,23 +56,38 @@ export function ReviewAdminList({
 }) {
   const router = useRouter()
   const { data: session } = useSession()
-  const [confirmId, setConfirmId] = useState<string | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  /** Reseña que se va a borrar (abre el modal de confirmación). */
+  const [toDelete, setToDelete] = useState<AdminReviewRow | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [q, setQ] = useState(filters.q)
   const [zoom, setZoom] = useState<string | null>(null)
   const pages = Math.max(1, Math.ceil(total / pageSize))
 
-  async function remove(id: string) {
-    setBusyId(id)
-    setError(null)
-    const res = await apiClient(session?.user?.accessToken).delete(`/admin/reviews/${id}`)
-    setBusyId(null)
-    setConfirmId(null)
+  const closeDelete = () => {
+    if (deleting) return
+    setToDelete(null)
+    setDeleteError(null)
+  }
+
+  useEffect(() => {
+    if (!toDelete) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !deleting) { setToDelete(null); setDeleteError(null) } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toDelete, deleting])
+
+  async function confirmDelete() {
+    if (!toDelete) return
+    setDeleting(true)
+    setDeleteError(null)
+    const res = await apiClient(session?.user?.accessToken).delete(`/admin/reviews/${toDelete.id}`)
+    setDeleting(false)
     if (!res.ok) {
-      setError(res.error ?? 'No se pudo borrar la reseña')
+      setDeleteError(res.error || 'No se pudo borrar la reseña. Intenta nuevamente.')
       return
     }
+    setToDelete(null)
     router.refresh()
   }
 
@@ -120,8 +135,6 @@ export function ReviewAdminList({
         </div>
       </form>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
-
       {reviews.length === 0 ? (
         <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl px-6 py-16 text-center">
           <p className="text-white/40 text-sm">
@@ -166,29 +179,13 @@ export function ReviewAdminList({
               </div>
 
               <div className="shrink-0 self-start">
-                {confirmId === r.id ? (
-                  <span className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => remove(r.id)}
-                      disabled={busyId === r.id}
-                      className="text-xs font-semibold text-red-400 hover:text-red-300 disabled:opacity-50"
-                    >
-                      {busyId === r.id ? 'Borrando…' : 'Confirmar'}
-                    </button>
-                    <button type="button" onClick={() => setConfirmId(null)} className="text-xs text-white/30 hover:text-white/60">
-                      No
-                    </button>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmId(r.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-white/50 hover:border-red-400/50 hover:text-red-400"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Borrar
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => { setDeleteError(null); setToDelete(r) }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-white/50 hover:border-red-400/50 hover:text-red-400"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Borrar
+                </button>
               </div>
             </li>
           ))}
@@ -203,6 +200,68 @@ export function ReviewAdminList({
             {page < pages && <Link href={buildHref(filters, page + 1)} className="rounded-lg bg-white/5 px-3 py-1.5 hover:text-white">Siguiente →</Link>}
           </span>
         </nav>
+      )}
+
+      {toDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={closeDelete}>
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-review-title"
+            aria-describedby="delete-review-desc"
+            className="w-full max-w-md rounded-xl border border-white/10 bg-[#111] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-400">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 id="delete-review-title" className="text-lg font-bold text-white">¿Seguro que quieres borrar esta reseña?</h2>
+                <p id="delete-review-desc" className="mt-1 text-sm text-white/50">
+                  Se quitará de la tienda de inmediato{toDelete.imageUrl ? ' y también se borrará su foto' : ''}. Esta acción no se puede deshacer.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex gap-3 rounded-lg border border-white/10 bg-white/5 p-3">
+              {toDelete.imageUrl && (
+                /* eslint-disable-next-line @next/next/no-img-element -- miniatura del admin */
+                <img src={toDelete.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover" />
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2">
+                  <Stars value={toDelete.rating} />
+                  <span className="text-sm font-semibold text-white">{toDelete.authorName}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-white/40">{toDelete.productName}</p>
+                <p className="mt-1 text-sm text-white/70 line-clamp-2 break-words">{toDelete.comment}</p>
+              </div>
+            </div>
+
+            {deleteError && <p className="mt-3 text-sm text-red-400" role="alert">{deleteError}</p>}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeDelete}
+                disabled={deleting}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-white/60 hover:text-white disabled:opacity-40"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60"
+              >
+                {deleting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Trash2 className="w-4 h-4" aria-hidden="true" />}
+                {deleting ? 'Borrando…' : 'Sí, borrar'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {zoom && (

@@ -1,4 +1,5 @@
-import { IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator'
+import { MAX_PRODUCT_IMAGES } from '@h2r/domain'
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
 export class UpdateProductDto {
@@ -14,7 +15,7 @@ export class UpdateProductDto {
   @ApiPropertyOptional() @IsOptional() @IsString() sku?: string
   @ApiPropertyOptional() @IsOptional() @IsString() categoryId?: string
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean
-  @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @IsString({ each: true }) images?: string[]
+  @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(MAX_PRODUCT_IMAGES) @IsString({ each: true }) images?: string[]
   @ApiPropertyOptional({ description: 'Peso real embalado en kg (para cotización Vendelo)', minimum: 0 })
   @IsOptional() @IsNumber() @Min(0) weightKg?: number
   @ApiPropertyOptional({ description: 'Alto real embalado en cm', minimum: 0 })

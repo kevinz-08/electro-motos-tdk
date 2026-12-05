@@ -4,7 +4,7 @@
  * Galería de imágenes para la página de detalle de producto.
  *
  * Comportamiento:
- *   - Muestra hasta 4 imágenes del producto.
+ *   - Muestra hasta 6 imágenes (MAX_PRODUCT_IMAGES) del producto.
  *   - Imagen principal grande con fade-in al cambiar.
  *   - Botones ← → sobre la imagen principal para navegar (visible si hay >1 imagen).
  *   - En táctil, deslizar la imagen principal a los lados cambia de foto.
@@ -17,6 +17,7 @@
  */
 import { useState, useCallback, useRef } from 'react'
 import Image from 'next/image'
+import { MAX_PRODUCT_IMAGES } from '@h2r/domain'
 import { ShareProductButton } from './ShareProductButton'
 import { cloudinaryUrl, IMAGE_BLUR_PLACEHOLDER } from '@/lib/cloudinary'
 
@@ -29,8 +30,7 @@ interface Props {
 }
 
 export function ProductImageGallery({ images, productName }: Props) {
-  // Limitar a 4 imágenes máximo
-  const imgs = images.slice(0, 4)
+  const imgs = images.slice(0, MAX_PRODUCT_IMAGES)
   const [current, setCurrent] = useState(0)
   // Key para forzar re-render y activar animate-fadeIn al cambiar de imagen
   const [fadeKey, setFadeKey] = useState(0)
@@ -158,13 +158,15 @@ export function ProductImageGallery({ images, productName }: Props) {
 
       {/* ── Miniaturas ───────────────────────────────────────────────── */}
       {hasMultiple && (
-        <div className="flex gap-2">
+        // 6 columnas fijas: con 6 fotos siempre caben en el ancho del celular (se encogen)
+        // y en escritorio no pasan de 80 px.
+        <div className="grid grid-cols-6 gap-1.5 md:gap-2 max-w-[33rem]">
           {imgs.map((img, i) => (
             <button
               key={i}
               onClick={() => goTo(i)}
               aria-label={`Ver imagen ${i + 1}`}
-              className={`relative w-16 h-16 md:w-20 md:h-20 shrink-0 rounded-xl overflow-hidden border-2 transition-all duration-200 ${
+              className={`relative aspect-square w-full max-w-20 rounded-xl overflow-hidden border-2 transition-all duration-200 ${
                 i === current
                   ? 'border-sky-400 shadow-sm'
                   : 'border-gray-100 hover:border-gray-300'

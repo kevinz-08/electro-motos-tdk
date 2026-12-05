@@ -2345,3 +2345,16 @@ Ajustes que aplican **por debajo de 768 px**; en escritorio la home no cambia.
 - **Mini card de compra (`StickyBuyBar`, solo móvil):** barra inferior con foto, nombre, precio (y precio anterior si hay) y "Agregar al carrito". Se ve desde que carga la ficha, se oculta mientras el botón real está completo en pantalla y vuelve al seguir bajando o subiendo, así siempre hay un botón de compra a la vista. El botón de WhatsApp sube para no taparla (variable CSS `--buy-bar-height`). No aparece con el producto agotado.
 - **Miniaturas:** 64 px en móvil y 80 px desde 768 px.
 - **Aviso "no confirmado" (`CompatibilityBadge`):** en una sola línea. Por debajo de 640 px dice "No confirmado · confírmalo por WhatsApp", sin el nombre de la moto; desde 640 px conserva el texto completo.
+
+---
+
+## 35. Catálogo: 6 fotos, duplicar productos, combos y reseñas abiertas
+
+Rama `feat/catalogo-combos-resenas` (desde 2026-12-04). Se trabaja por fases; cada una deja el proyecto funcionando.
+
+### 35.1 Hasta 6 fotos por producto
+
+- **Límite único:** `MAX_PRODUCT_IMAGES = 6` en `packages/domain/src/shared/constants.ts`. Lo usan el formulario del admin, la API y la galería de la ficha.
+- **API:** `CreateProductDto` y `UpdateProductDto` rechazan más de 6 imágenes (`@ArrayMaxSize`).
+- **Admin (`ProductEditForm`):** se pueden subir hasta 6 imágenes (cuadrícula de 3 columnas: dos filas de 3).
+- **Ficha (`ProductImageGallery`):** muestra hasta 6. Las miniaturas van en una cuadrícula de 6 columnas que siempre cabe en el ancho del celular (cuadradas, se encogen si hace falta) y miden como máximo 80 px en escritorio.

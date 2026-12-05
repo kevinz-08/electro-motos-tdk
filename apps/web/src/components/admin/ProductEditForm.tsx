@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { Product } from '@h2r/domain'
+import { MAX_PRODUCT_IMAGES, Product } from '@h2r/domain'
 import { toast } from 'sonner'
 import { X, ImagePlus, Loader2, Plus, Trash2 } from 'lucide-react'
 import { apiClient } from '@/lib/api-client'
@@ -260,7 +260,7 @@ export function ProductEditForm({ product, categories, initialBenefits = [], ini
     const files = Array.from(e.target.files ?? [])
     if (files.length === 0 || uploading) return
 
-    const remaining = 4 - images.length
+    const remaining = MAX_PRODUCT_IMAGES - images.length
     if (remaining <= 0) return
     const filesToUpload = files.slice(0, remaining)
 
@@ -599,7 +599,7 @@ export function ProductEditForm({ product, categories, initialBenefits = [], ini
           Imágenes del producto
         </h2>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 min-h-[140px]">
+        <div className="grid grid-cols-3 gap-3 min-h-[140px]">
           {images.map((url) => (
             <div key={url} className="relative group aspect-square rounded-lg overflow-hidden bg-white/5 border border-white/10">
               <img
@@ -617,7 +617,7 @@ export function ProductEditForm({ product, categories, initialBenefits = [], ini
               </button>
             </div>
           ))}
-          {Array.from({ length: 4 - images.length }).map((_, i) => (
+          {Array.from({ length: MAX_PRODUCT_IMAGES - images.length }).map((_, i) => (
             <div key={`placeholder-${i}`} className="aspect-square rounded-lg border-2 border-dashed border-white/10 bg-white/5" />
           ))}
         </div>
@@ -639,7 +639,7 @@ export function ProductEditForm({ product, categories, initialBenefits = [], ini
             ) : (
               <>
                 <ImagePlus className="w-6 h-6 text-white/30" />
-                <span className="text-sm text-white/50">Haz clic para subir imágenes — máximo 4</span>
+                <span className="text-sm text-white/50">Haz clic para subir imágenes — máximo {MAX_PRODUCT_IMAGES}</span>
                 <span className="text-xs text-white/25">PNG, JPG, WEBP · Máx. 10 MB</span>
               </>
             )}
@@ -654,7 +654,7 @@ export function ProductEditForm({ product, categories, initialBenefits = [], ini
             onChange={handleFileChange}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
             id="image-upload"
-            aria-label="Subir imágenes del producto — máximo 4"
+            aria-label={`Subir imágenes del producto — máximo ${MAX_PRODUCT_IMAGES}`}
             disabled={uploading}
           />
         </div>

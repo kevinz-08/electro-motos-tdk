@@ -4,6 +4,17 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 204. Hasta 6 fotos por producto
+
+**Qué se pidió:** subir hasta 6 imágenes por producto (antes 4).
+- **Dominio:** constante `MAX_PRODUCT_IMAGES = 6` en `shared/constants.ts` (única fuente del límite).
+- **API:** `CreateProductDto` y `UpdateProductDto` con `@ArrayMaxSize(MAX_PRODUCT_IMAGES)` (antes no había tope en el servidor).
+- **Admin:** `ProductEditForm` usa la constante para el cupo restante, los recuadros vacíos y los textos; cuadrícula de 3 columnas.
+- **Ficha:** `ProductImageGallery` muestra hasta 6; miniaturas en `grid-cols-6` cuadradas (máx. 80 px) para que 6 quepan en 375 px.
+- **Tests:** `product-images.dto.test.ts` (6 pasa, 7 se rechaza en crear y editar).
+
+---
+
 ## 203. Kits para Motos: navbar, sección en la home e imágenes por kit
 
 **Qué se pidió:** que los kits sean visibles en toda la tienda: enlace en el navbar, sección en la home y una imagen

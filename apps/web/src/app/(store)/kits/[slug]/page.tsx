@@ -16,7 +16,6 @@ import { kitJsonLd } from '@/lib/structured-data'
 import { canonical, NOINDEX_FOLLOW } from '@/lib/seo'
 import { cloudinaryUrl } from '@/lib/cloudinary'
 import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
-import { PriceTag } from '@/components/store/PriceTag'
 import { KitCard } from '@/components/store/KitCard'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { toPesos } from '@/lib/analytics'
@@ -90,8 +89,9 @@ export default async function KitPage({ params }: PageProps) {
         <h1 className="mt-6 text-3xl font-black text-gray-900 tracking-tight">{kit.name}</h1>
         {kit.description && <p className="mt-3 max-w-2xl text-gray-600 leading-relaxed">{kit.description}</p>}
 
-        <div className="mt-6">
-          <PriceTag price={kit.price} compareAtPrice={kit.discountCents > 0 ? kit.itemsTotal : null} size="lg" />
+        {/* El cuadro de compra (precio + agregar) va arriba; lo que incluye, debajo. */}
+        <div className="mt-6 max-w-md">
+          <KitCard kit={kit} />
         </div>
 
         <h2 className="mt-10 text-lg font-bold text-gray-900">Incluye</h2>
@@ -115,10 +115,6 @@ export default async function KitPage({ params }: PageProps) {
             </li>
           ))}
         </ul>
-
-        <div className="mt-10 max-w-md">
-          <KitCard kit={kit} />
-        </div>
       </div>
     </div>
   )

@@ -2517,3 +2517,7 @@ lo da de alta al momento (con su marca si es nueva) y lo deja seleccionado. Cili
 Las unidades que forman un kit/combo completo ya tienen su descuento (§35.3), así que ningún cupón las toca: el descuento del cupón se
 calcula solo sobre los productos sueltos. Si el carrito solo tiene kits/combos, el cupón responde que no aplica. La regla vive en el dominio
 (`ValidateCoupon` con `bundledQuantity`) y el servidor la recalcula al crear el pedido; el checkout lo avisa junto al campo del cupón.
+
+### 36.10 Ficha de kit: cuadro arriba, "Incluye" abajo
+
+En `/kits/[slug]` el cuadro de compra (precio y botón) va justo bajo el título; la lista de productos que incluye queda debajo.

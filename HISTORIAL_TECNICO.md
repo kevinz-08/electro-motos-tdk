@@ -4,6 +4,14 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 232. Ficha de kit: el cuadro de compra arriba y "Incluye" abajo
+
+**Qué se pidió:** al ver un kit, que arriba esté el cuadro y abajo lo que incluye.
+- `kits/[slug]/page.tsx`: tras el título y la descripción va `KitCard` (precio + "Agregar kit"); la lista "Incluye" pasa debajo.
+- Se quita el `PriceTag` suelto que había encima de "Incluye": con el cuadro arriba mostraba el mismo precio dos veces seguidas.
+
+---
+
 ## 231. Cupones: no aplican a kits ni combos
 
 **Qué se pidió:** los cupones de descuento no deben aplicarse a combos y kits, porque ya llevan descuento.

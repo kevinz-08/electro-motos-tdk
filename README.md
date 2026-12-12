@@ -2526,3 +2526,9 @@ En `/kits/[slug]` el cuadro de compra (precio y botón) va justo bajo el título
 
 `/kits/[slug]` y `/combos/[slug]` muestran ahora entrega estimada, costo de envío a la ciudad del comprador (cotiza todos los productos del
 kit), beneficios, política de envíos / cambios / medios de pago / garantía y un botón para compartir y **copiar el enlace**.
+
+### 36.12 Reseñas de kits y combos (backend)
+
+Tabla `KitReview` y endpoints `POST /kit-reviews` (público) y `GET|DELETE /admin/kit-reviews` (ADMIN). Misma mecánica que las reseñas de producto
+(§35.4): se publican al instante, una por correo y kit, correo privado, foto opcional, Turnstile y límite por IP. Requiere
+`prisma migrate deploy` (migración `20261211000500_kit_reviews`).

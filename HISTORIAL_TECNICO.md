@@ -4,6 +4,19 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 234. Reseñas propias de kits y combos (base de datos, dominio y API)
+
+**Qué se pidió:** las reseñas de un kit/combo deben ser del kit; si no tiene, se muestran las de sus productos (respaldo). Esta entrada es el backend; la tienda y el admin van en la siguiente.
+- **BD:** nuevo modelo `KitReview` (misma forma que `ProductReview`, única por `(kitId, email)`, CHECK rating 1–5, FK con borrado en cascada) y relación `Kit.reviews`.
+  Migración `20261211000500_kit_reviews` (solo crea una tabla: no toca datos existentes). Producción: `prisma migrate deploy`.
+- **Dominio:** `validateReviewFields` (reglas de forma comunes a producto y kit, extraídas de `SubmitProductReview`, que ahora la usa),
+  `IKitReviewRepository`, `SubmitKitReview`, `DeleteKitReview`.
+- **API:** `PrismaKitReviewRepository` (`KIT_REVIEW_REPOSITORY`), `POST /kit-reviews` (público, multipart, Turnstile + campo trampa + límite 3/10 min por IP, como el de producto),
+  `GET /admin/kit-reviews` y `DELETE /admin/kit-reviews/:id` (ADMIN). Invalidan los tags `reviews` y `kits`.
+- **Tests:** `KitReview.test.ts` (16, dominio) y `kit-reviews.test.ts` (7, API). Dominio 497 y API 303 en verde; las reseñas de producto siguen igual.
+
+---
+
 ## 233. Kits y combos: misma información que un producto individual
 
 **Qué se pidió:** que combos y kits muestren lo mismo que un producto (envío aproximado, estimación de entrega, beneficios, política de envíos) y que se pueda copiar su enlace.

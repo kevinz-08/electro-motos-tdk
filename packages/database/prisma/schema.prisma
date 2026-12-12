@@ -323,6 +323,8 @@ model Kit {
   deletedAt     DateTime?
   model         MotorcycleModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
   items         KitItem[]
+  /// Reseñas abiertas propias del kit/combo (si no tiene, la tienda muestra las de sus productos).
+  reviews       KitReview[]
 
   @@index([kind, isActive, deletedAt])
   @@index([modelId])
@@ -605,6 +607,28 @@ model ProductReview {
 
   @@unique([productId, email])
   @@index([productId, createdAt])
+  @@index([createdAt])
+}
+
+/// Reseña abierta de un kit o combo. Misma mecánica que ProductReview: se publica al instante,
+/// una por correo y kit, y el correo es privado (solo lo ve el admin).
+model KitReview {
+  id            String   @id @default(cuid())
+  kitId         String
+  /// 1 a 5 — CHECK en BD.
+  rating        Int
+  /// Nombre público ya formateado ("Carlos P.").
+  authorName    String
+  /// Correo del autor en minúsculas. PRIVADO.
+  email         String
+  comment       String   @db.Text
+  imageUrl      String?
+  imagePublicId String?
+  createdAt     DateTime @default(now())
+  kit           Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+
+  @@unique([kitId, email])
+  @@index([kitId, createdAt])
   @@index([createdAt])
 }
 

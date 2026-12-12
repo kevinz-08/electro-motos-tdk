@@ -1,15 +1,6 @@
 import type { IReviewImageStorage, IReviewRepository, ReviewImageInput } from '@/domain/repositories/IReviewRepository'
-import {
-  REVIEW_AUTHOR_MAX_LENGTH,
-  REVIEW_AUTHOR_MIN_LENGTH,
-  REVIEW_COMMENT_MAX_LENGTH,
-  REVIEW_COMMENT_MIN_LENGTH,
-  REVIEW_IMAGE_MAX_BYTES,
-  detectReviewImageType,
-  isValidReviewEmail,
-  publicAuthorName,
-  type ProductReview,
-} from '@/domain/entities/ProductReview'
+import { publicAuthorName, type ProductReview } from '@/domain/entities/ProductReview'
+import { validateReviewFields } from '@/domain/use-cases/reviews/reviewValidation'
 import { Result, ok, err, AppError } from '@/domain/shared/Result'
 
 export interface SubmitProductReviewInput {
@@ -48,29 +39,9 @@ export class SubmitProductReview {
   ) {}
 
   async execute(input: SubmitProductReviewInput): Promise<Result<SubmitProductReviewOutput>> {
-    if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
-      return err(new AppError('VALIDATION_ERROR', 'La calificación debe ser de 1 a 5 estrellas'))
-    }
-    const name = input.name.trim().replace(/\s+/g, ' ')
-    if (name.length < REVIEW_AUTHOR_MIN_LENGTH || name.length > REVIEW_AUTHOR_MAX_LENGTH) {
-      return err(new AppError('VALIDATION_ERROR', `El nombre debe tener entre ${REVIEW_AUTHOR_MIN_LENGTH} y ${REVIEW_AUTHOR_MAX_LENGTH} caracteres`))
-    }
-    const email = input.email.trim().toLowerCase()
-    if (!isValidReviewEmail(email)) {
-      return err(new AppError('VALIDATION_ERROR', 'Ingresa un correo electrónico válido'))
-    }
-    const comment = input.comment.trim()
-    if (comment.length < REVIEW_COMMENT_MIN_LENGTH || comment.length > REVIEW_COMMENT_MAX_LENGTH) {
-      return err(new AppError('VALIDATION_ERROR', `La reseña debe tener entre ${REVIEW_COMMENT_MIN_LENGTH} y ${REVIEW_COMMENT_MAX_LENGTH} caracteres`))
-    }
-    if (input.image) {
-      if (input.image.size > REVIEW_IMAGE_MAX_BYTES) {
-        return err(new AppError('VALIDATION_ERROR', 'La imagen supera el máximo de 5 MB'))
-      }
-      if (!detectReviewImageType(input.image.data)) {
-        return err(new AppError('VALIDATION_ERROR', 'La imagen debe ser JPG, PNG o WEBP'))
-      }
-    }
+    const fields = validateReviewFields(input)
+    if (!fields.ok) return fields
+    const { name, email, comment } = fields.value
 
     try {
       const productSlug = await this.reviewRepo.findReviewableProductSlug(input.productId)

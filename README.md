@@ -2469,3 +2469,14 @@ Para no saturar el almacenamiento de Cloudinary, estas subidas usan una **transf
 - Productos, banners del hero, pop-up promocional y fotos de revisores siguen guardando el original (sin cambios).
 - Las imágenes ya subidas antes de este cambio no se tocan.
 - Borrado: una reseña borrada desde el admin borra su foto; una subida que no termina en reseña guardada se borra al instante; reemplazar o borrar la imagen de un kit/combo borra la anterior. Si Cloudinary falla al borrar, la foto queda huérfana (no se reintenta).
+
+---
+
+## 36. Ajustes de categorías, kits, cupones y compatibilidades
+
+Rama `fix/ajustes-categorias-kits-cupones`. Un commit por punto.
+
+### 36.1 FAQ "¿Qué es H2R?"
+
+La pregunta frecuente se llama ahora "¿Qué es H2R?" y explica que H2R ONLINE STORE tiene punto físico en Bucaramanga
+(Carrera 21 #21-58), envía a toda Colombia, solo tiene una web oficial (www.tiendah2r.com) y solo indica compatibilidad verificada.

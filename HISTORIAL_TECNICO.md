@@ -4,6 +4,15 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 223. FAQ: "¿Qué es H2R?"
+
+**Qué se pidió:** corregir la pregunta frecuente sobre qué es H2R.
+- `apps/web/src/lib/faq.ts`: la pregunta pasa a "¿Qué es H2R?". Respuesta: H2R ONLINE STORE, tienda de repuestos y accesorios con punto
+  físico en Bucaramanga (Carrera 21 #21-58), envíos a toda Colombia, única web oficial www.tiendah2r.com y compatibilidad solo
+  indicada cuando está verificada. La misma fuente alimenta el acordeón y el JSON-LD `FAQPage`.
+
+---
+
 ## 222. Turnstile en el despliegue del API
 
 - `.github/workflows/ci.yml`: `TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}` en `--update-env-vars` del deploy a Cloud Run.

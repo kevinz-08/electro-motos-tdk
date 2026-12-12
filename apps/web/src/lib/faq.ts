@@ -35,10 +35,11 @@ export function buildFaqItems({ freeShippingThreshold, cutoffHour, cashOnDeliver
   return [
   {
     // Búsqueda de marca (README §26.12): datos de ORGANIZATION, los mismos del JSON-LD.
-    q: '¿Qué es Tienda H2R?',
-    a: `Tienda H2R es ${ORGANIZATION.name} (NIT ${ORGANIZATION.taxId}), una tienda de repuestos y accesorios para moto ` +
-      `con punto físico en ${ORGANIZATION.address.street}, ${ORGANIZATION.address.locality}, y envíos a toda Colombia. ` +
-      'Vende en línea en tiendah2r.com y solo indica que un repuesto le sirve a tu moto cuando la compatibilidad está verificada.',
+    q: '¿Qué es H2R?',
+    a: `H2R ONLINE STORE (${ORGANIZATION.name}, NIT ${ORGANIZATION.taxId}) es una tienda de repuestos y accesorios para moto ` +
+      `con punto físico en Bucaramanga, ubicado en la ${ORGANIZATION.address.street}, y envíos a toda Colombia. ` +
+      'Tiene una sola página web oficial, www.tiendah2r.com, donde puedes comprar con seguridad. ' +
+      'Solo indicamos que un repuesto le sirve a tu moto cuando la compatibilidad está verificada.',
   },
   {
     q: '¿Cuánto tiempo tarda el envío?',

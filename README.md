@@ -2480,3 +2480,8 @@ Rama `fix/ajustes-categorias-kits-cupones`. Un commit por punto.
 
 La pregunta frecuente se llama ahora "¿Qué es H2R?" y explica que H2R ONLINE STORE tiene punto físico en Bucaramanga
 (Carrera 21 #21-58), envía a toda Colombia, solo tiene una web oficial (www.tiendah2r.com) y solo indica compatibilidad verificada.
+
+### 36.2 Menú de categorías visible dentro del catálogo
+
+En `/catalogo*` la barra superior ahora conserva el acceso a las categorías: botón "Categorías" con mega menú en escritorio y
+hamburguesa en móvil (antes solo estaban fuera del catálogo). El mega menú y el menú móvil son los mismos en ambos layouts.

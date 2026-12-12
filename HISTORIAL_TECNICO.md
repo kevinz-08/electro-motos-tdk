@@ -4,6 +4,15 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 224. Catálogo: el menú de categorías ya no desaparece al entrar a una categoría
+
+**Qué se pidió:** al entrar a una categoría desaparecían las 3 líneas del menú; que sigan visibles para poder cambiar de categoría.
+- Causa: `Navbar` usaba un layout aparte para `/catalogo*` (logo, buscador, cuenta y carrito) sin hamburguesa ni menú de categorías.
+- `Navbar.tsx`: el mega menú y el menú móvil se extraen a `menuPanelsEl` y los usan ambos layouts. El layout del catálogo suma el
+  botón "Categorías" (desktop, con hover) y la hamburguesa (móvil). `FilterDrawer` no cambia.
+
+---
+
 ## 223. FAQ: "¿Qué es H2R?"
 
 **Qué se pidió:** corregir la pregunta frecuente sobre qué es H2R.

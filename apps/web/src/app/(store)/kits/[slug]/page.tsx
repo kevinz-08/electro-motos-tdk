@@ -19,7 +19,9 @@ import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import { KitCard } from '@/components/store/KitCard'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { toPesos } from '@/lib/analytics'
-import { getCachedAllVisibleKits, getCachedKitBySlug } from '@/lib/cache'
+import { getCachedAllVisibleKits, getCachedCroSettings, getCachedKitBySlug } from '@/lib/cache'
+import { ShareProductButton } from '@/components/store/ShareProductButton'
+import { BundleBenefits, BundleDeliveryInfo, BundlePolicies } from '@/components/store/BundleInfo'
 
 // Red de seguridad: los datos se invalidan por tag (lib/cache.ts, README §27).
 export const revalidate = 86400
@@ -71,6 +73,7 @@ export default async function KitPage({ params }: PageProps) {
   // Un combo abierto por /kits/... va a su ruta: una sola URL por contenido.
   if (kit.kind !== 'KIT') permanentRedirect(kitPath(kit.kind, kit.slug))
 
+  const cro = await getCachedCroSettings()
   const images = kit.items.flatMap((i) => (i.image ? [cloudinaryUrl(i.image, 'detail')] : []))
 
   return (
@@ -86,12 +89,17 @@ export default async function KitPage({ params }: PageProps) {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'Kits', href: '/kits' }, { label: kit.name }]} />
 
-        <h1 className="mt-6 text-3xl font-black text-gray-900 tracking-tight">{kit.name}</h1>
+        <div className="mt-6 flex items-start justify-between gap-3">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">{kit.name}</h1>
+          {/* Compartir y copiar el enlace del kit */}
+          <ShareProductButton productName={kit.name} className="relative shrink-0" />
+        </div>
         {kit.description && <p className="mt-3 max-w-2xl text-gray-600 leading-relaxed">{kit.description}</p>}
 
         {/* El cuadro de compra (precio + agregar) va arriba; lo que incluye, debajo. */}
         <div className="mt-6 max-w-md">
           <KitCard kit={kit} />
+          <BundleDeliveryInfo kit={kit} cro={cro} className="mt-4" />
         </div>
 
         <h2 className="mt-10 text-lg font-bold text-gray-900">Incluye</h2>
@@ -115,6 +123,9 @@ export default async function KitPage({ params }: PageProps) {
             </li>
           ))}
         </ul>
+
+        <BundleBenefits kit={kit} className="mt-10" />
+        <BundlePolicies cro={cro} className="mt-8 max-w-2xl" />
       </div>
     </div>
   )

@@ -4,6 +4,20 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 233. Kits y combos: misma información que un producto individual
+
+**Qué se pidió:** que combos y kits muestren lo mismo que un producto (envío aproximado, estimación de entrega, beneficios, política de envíos) y que se pueda copiar su enlace.
+- Nuevo `components/store/BundleInfo.tsx`: `BundleDeliveryInfo` (`DeliveryEstimate` + `ProductShippingEstimate`, oculto si no hay unidades),
+  `BundleBenefits` (ahorro, piezas y descuento automático, calculados con los datos del kit) y `BundlePolicies` (`ProductPolicyInfo`: envíos,
+  cambios, medios de pago, garantía; sin acordeón de compatibilidad).
+- `ProductShippingEstimate` acepta `items` (varias líneas) y `subject` ("Este kit/combo"): cotiza todos los productos del kit a la vez.
+  Con `productId` se comporta igual que antes.
+- `/kits/[slug]` y `/combos/[slug]`: bloques de entrega/envío bajo la compra; beneficios y políticas; botón de compartir con "Copiar vínculo" (`ShareProductButton`) junto al título.
+- `lib/bundle-info.ts` (+ tests): `bundleSavingsPercent` (redondea hacia abajo) y `bundlePieceCount`.
+- Las reseñas se hacen en el commit siguiente (requieren migración).
+
+---
+
 ## 232. Ficha de kit: el cuadro de compra arriba y "Incluye" abajo
 
 **Qué se pidió:** al ver un kit, que arriba esté el cuadro y abajo lo que incluye.

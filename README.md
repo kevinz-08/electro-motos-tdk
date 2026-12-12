@@ -2521,3 +2521,8 @@ calcula solo sobre los productos sueltos. Si el carrito solo tiene kits/combos, 
 ### 36.10 Ficha de kit: cuadro arriba, "Incluye" abajo
 
 En `/kits/[slug]` el cuadro de compra (precio y botón) va justo bajo el título; la lista de productos que incluye queda debajo.
+
+### 36.11 Kits y combos con la información de un producto
+
+`/kits/[slug]` y `/combos/[slug]` muestran ahora entrega estimada, costo de envío a la ciudad del comprador (cotiza todos los productos del
+kit), beneficios, política de envíos / cambios / medios de pago / garantía y un botón para compartir y **copiar el enlace**.

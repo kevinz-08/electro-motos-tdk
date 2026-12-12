@@ -4,6 +4,18 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 230. Compatibilidades: crear el modelo de moto al momento
+
+**Qué se pidió:** si la moto no está en la lista de compatibilidades, poder escribirla; que la tabla no quede en blanco.
+- Antes: `ProductFitmentsEditor` solo tenía un `<select>` con los modelos de la BD; sin la moto (o sin modelos) no había forma de seguir.
+- Nuevo `FitmentModelPicker`: buscador con autocompletado (marca + modelo, sin tildes, también por alias). Si no hay coincidencia exacta
+  ofrece "Crear «texto» como modelo nuevo" con marca (lista de marcas existentes) y modelo precargados; crea con `POST /admin/fitments/models`
+  (crea la marca si no existe), lo selecciona e invalida la caché `fitments`/`products`. Sin modelos muestra un aviso en vez de quedar vacío.
+- Si el modelo ya existe se selecciona sin crear: el upsert de la API pisaría su cilindraje y años con null.
+- `lib/fitment-model-search.ts` (+ 15 tests Vitest): `filterModels`, `splitBrandModel`, `findExistingModel`, `hasExactMatch`.
+
+---
+
 ## 229. Categorías: "Balaclavas" sale del menú y entra "CarPlay"
 
 - `Navbar`: "Balaclavas" se quita del menú de Accesorios y se pone "CarPlay" en su lugar.

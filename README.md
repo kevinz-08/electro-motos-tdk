@@ -2505,3 +2505,9 @@ La categoría **Conectores** pasa de Repuestos a Sistema Eléctrico. Sus product
 ### 36.7 "CarPlay" reemplaza a "Balaclavas" en el menú
 
 El menú de Accesorios muestra **CarPlay** en lugar de Balaclavas. Balaclavas no se elimina: la categoría y sus productos siguen existiendo (accesibles por búsqueda y por el filtro del catálogo).
+
+### 36.8 Compatibilidades: crear el modelo desde el producto
+
+En el editor de compatibilidades de un producto, el modelo se busca escribiendo (marca + modelo). Si no existe, "Crear «…» como modelo nuevo"
+lo da de alta al momento (con su marca si es nueva) y lo deja seleccionado. Cilindraje y años quedan vacíos hasta completarlos en
+`/admin/compatibilidades`. Un modelo que ya existe no se vuelve a crear (se selecciona).

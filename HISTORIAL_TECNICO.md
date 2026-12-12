@@ -4,6 +4,13 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 225. Categorías: "Mantenimiento" dentro de Aceites
+
+- Nueva subcategoría `mantenimiento` bajo Aceites: menú (`Navbar` → `MEGA_MENU`), `catalog.ts` y migración `20261211000000_category_aceites_mantenimiento` (idempotente, `ON CONFLICT DO NOTHING`).
+- Para verla en producción: `prisma migrate deploy` y revalidar la caché (`categories`, `catalog`, `home`).
+
+---
+
 ## 224. Catálogo: el menú de categorías ya no desaparece al entrar a una categoría
 
 **Qué se pidió:** al entrar a una categoría desaparecían las 3 líneas del menú; que sigan visibles para poder cambiar de categoría.

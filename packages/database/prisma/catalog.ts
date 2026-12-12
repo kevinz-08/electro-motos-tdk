@@ -81,6 +81,7 @@ const SUBCATEGORIES = [
   // ── Aceites ──────────────────────────────────────────────────────────────
   { slug: 'liquimoly', name: 'Liquimoly', parentSlug: 'aceites', description: 'Aceites de motor y aditivos Liqui-Moly de alta performance.' },
   { slug: 'castrol',   name: 'Castrol',   parentSlug: 'aceites', description: 'Aceites Castrol para moto.' },
+  { slug: 'mantenimiento', name: 'Mantenimiento', parentSlug: 'aceites', description: 'Aceites y productos para el mantenimiento periódico de tu moto.' },
 
   // ── Accesorios ───────────────────────────────────────────────────────────
   { slug: 'espejos',              name: 'Espejos',              parentSlug: 'accesorios', description: 'Espejos retrovisores universales y específicos para cada moto.' },

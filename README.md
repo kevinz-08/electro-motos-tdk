@@ -2485,3 +2485,7 @@ La pregunta frecuente se llama ahora "¿Qué es H2R?" y explica que H2R ONLINE S
 
 En `/catalogo*` la barra superior ahora conserva el acceso a las categorías: botón "Categorías" con mega menú en escritorio y
 hamburguesa en móvil (antes solo estaban fuera del catálogo). El mega menú y el menú móvil son los mismos en ambos layouts.
+
+### 36.3 Categoría "Mantenimiento" en Aceites
+
+Aceites tiene una nueva subcategoría **Mantenimiento** (menú de escritorio, móvil, filtro del catálogo y sitemap). Se crea con la migración `20261211000000_category_aceites_mantenimiento`.

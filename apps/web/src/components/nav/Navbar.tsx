@@ -73,6 +73,7 @@ const MEGA_MENU = [
     children: [
       { name: 'Liquimoly', slug: 'liquimoly' },
       { name: 'Castrol',   slug: 'castrol' },
+      { name: 'Mantenimiento', slug: 'mantenimiento' },
     ],
   },
   {

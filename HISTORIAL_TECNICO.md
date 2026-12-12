@@ -4,6 +4,12 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 226. Categorías: "Filtros de aire de alto flujo" pasa a Repuestos
+
+- `filtros-de-aire` se mueve de Accesorios a Repuestos y se renombra "Filtros de aire de alto flujo" (menú, `catalog.ts` y migración `20261211000100_category_filtros_alto_flujo_repuestos`). Slug y productos no cambian, así que las URLs siguen igual.
+
+---
+
 ## 225. Categorías: "Mantenimiento" dentro de Aceites
 
 - Nueva subcategoría `mantenimiento` bajo Aceites: menú (`Navbar` → `MEGA_MENU`), `catalog.ts` y migración `20261211000000_category_aceites_mantenimiento` (idempotente, `ON CONFLICT DO NOTHING`).

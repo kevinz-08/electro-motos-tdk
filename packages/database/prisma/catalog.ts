@@ -70,6 +70,7 @@ const SUBCATEGORIES = [
   { slug: 'filtro-de-aire',  name: 'Filtro de Aire',  parentSlug: 'repuestos', description: 'Filtros de aire de alto flujo lavables y reutilizables para mayor rendimiento.' },
   { slug: 'bujias',          name: 'Bujías',           parentSlug: 'repuestos', description: 'Bujías de encendido para todas las marcas y cilindradas.' },
   { slug: 'conectores',      name: 'Conectores',       parentSlug: 'repuestos', description: 'Conectores eléctricos y terminales para reparaciones eléctricas.' },
+  { slug: 'filtros-de-aire', name: 'Filtros de aire de alto flujo', parentSlug: 'repuestos', description: 'Filtros de aire de alto flujo para mayor rendimiento.' },
   { slug: 'frenos',          name: 'Frenos',           parentSlug: 'repuestos', description: 'Pastillas, discos y kits de frenos para todas las marcas.' },
   { slug: 'repuestos-motor', name: 'Repuestos Motor',  parentSlug: 'repuestos', description: 'Pistones, anillos, cigüeñales y repuestos internos de motor.' },
 
@@ -91,7 +92,6 @@ const SUBCATEGORIES = [
   { slug: 'objetivo',             name: 'Objetivo',             parentSlug: 'accesorios', description: 'Accesorios de cámara y soporte de dispositivos para moto.' },
   { slug: 'balaclavas',           name: 'Balaclavas',           parentSlug: 'accesorios', description: 'Balaclavas y pasamontañas para protección del motociclista.' },
   { slug: 'fender',               name: 'Fender',               parentSlug: 'accesorios', description: 'Fenders y guardabarro para personalización de motos.' },
-  { slug: 'filtros-de-aire',      name: 'Filtros de Aire de alto flujo', parentSlug: 'accesorios', description: 'Filtros de aire de alto flujo para mayor rendimiento.' },
   { slug: 'seguridad',            name: 'Seguridad',            parentSlug: 'accesorios', description: 'Alarmas, candados y sistemas de seguridad para moto.' },
   { slug: 'stop',                 name: 'Stop',                 parentSlug: 'accesorios', description: 'Stops integrados y luces traseras LED para moto.' },
   { slug: 'accesorios-generales', name: 'Accesorios Generales', parentSlug: 'accesorios', description: 'Cascos, manubrios, direccionales y accesorios varios para moto.' },

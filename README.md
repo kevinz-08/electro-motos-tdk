@@ -2489,3 +2489,7 @@ hamburguesa en móvil (antes solo estaban fuera del catálogo). El mega menú y 
 ### 36.3 Categoría "Mantenimiento" en Aceites
 
 Aceites tiene una nueva subcategoría **Mantenimiento** (menú de escritorio, móvil, filtro del catálogo y sitemap). Se crea con la migración `20261211000000_category_aceites_mantenimiento`.
+
+### 36.4 "Filtros de aire de alto flujo" en Repuestos
+
+La categoría pasa de Accesorios a **Repuestos** con el nombre "Filtros de aire de alto flujo". Los productos y la URL (`/catalogo?category=filtros-de-aire`) no cambian.

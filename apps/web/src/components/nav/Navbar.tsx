@@ -93,7 +93,7 @@ const MEGA_MENU = [
       { name: 'Espejos',              slug: 'espejos' },
       { name: 'Exploradoras',         slug: 'exploradores' },
       { name: 'Bombillos LED',        slug: 'bombillas-led' },
-      { name: 'Balaclavas',           slug: 'balaclavas' },
+      { name: 'CarPlay',              slug: 'carplay' },
       { name: 'Fender',               slug: 'fender' },
       { name: 'Seguridad',            slug: 'seguridad' },
       { name: 'Stop',                 slug: 'stop' },

@@ -93,6 +93,7 @@ const SUBCATEGORIES = [
   { slug: 'equipamiento',         name: 'Equipamiento',         parentSlug: 'accesorios', description: 'Balaclavas, guantes y accesorios de protección para el motociclista.' },
   { slug: 'objetivo',             name: 'Objetivo',             parentSlug: 'accesorios', description: 'Accesorios de cámara y soporte de dispositivos para moto.' },
   { slug: 'balaclavas',           name: 'Balaclavas',           parentSlug: 'accesorios', description: 'Balaclavas y pasamontañas para protección del motociclista.' },
+  { slug: 'carplay',              name: 'CarPlay',              parentSlug: 'accesorios', description: 'Pantallas y dispositivos CarPlay para moto.' },
   { slug: 'fender',               name: 'Fender',               parentSlug: 'accesorios', description: 'Fenders y guardabarro para personalización de motos.' },
   { slug: 'seguridad',            name: 'Seguridad',            parentSlug: 'accesorios', description: 'Alarmas, candados y sistemas de seguridad para moto.' },
   { slug: 'stop',                 name: 'Stop',                 parentSlug: 'accesorios', description: 'Stops integrados y luces traseras LED para moto.' },

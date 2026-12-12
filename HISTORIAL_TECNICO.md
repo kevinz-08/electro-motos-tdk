@@ -4,6 +4,14 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 229. Categorías: "Balaclavas" sale del menú y entra "CarPlay"
+
+- `Navbar`: "Balaclavas" se quita del menú de Accesorios y se pone "CarPlay" en su lugar.
+- La categoría `balaclavas` y sus productos NO se borran (siguen en la BD y en `catalog.ts`); solo dejan de mostrarse en el menú.
+- Nueva categoría `carplay` (migración `20261211000400_category_accesorios_carplay`).
+
+---
+
 ## 228. Categorías: "Conectores" pasa a Sistema Eléctrico
 
 - `conectores` se mueve de Repuestos a Sistema Eléctrico (menú, `catalog.ts`, migración `20261211000300_category_conectores_sistema_electrico`). Slug y productos intactos.

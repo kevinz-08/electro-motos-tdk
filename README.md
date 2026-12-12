@@ -2501,3 +2501,7 @@ Repuestos suma las subcategorías **Balineras** y **Kit de arrastre**.
 ### 36.6 "Conectores" en Sistema Eléctrico
 
 La categoría **Conectores** pasa de Repuestos a Sistema Eléctrico. Sus productos y su URL no cambian.
+
+### 36.7 "CarPlay" reemplaza a "Balaclavas" en el menú
+
+El menú de Accesorios muestra **CarPlay** en lugar de Balaclavas. Balaclavas no se elimina: la categoría y sus productos siguen existiendo (accesibles por búsqueda y por el filtro del catálogo).

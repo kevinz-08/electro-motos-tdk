@@ -4,6 +4,12 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 228. Categorías: "Conectores" pasa a Sistema Eléctrico
+
+- `conectores` se mueve de Repuestos a Sistema Eléctrico (menú, `catalog.ts`, migración `20261211000300_category_conectores_sistema_electrico`). Slug y productos intactos.
+
+---
+
 ## 227. Categorías: "Balineras" y "Kit de arrastre" en Repuestos
 
 - Nuevas subcategorías `balineras` y `kit-de-arrastre` bajo Repuestos (menú, `catalog.ts`, migración `20261211000200_category_repuestos_balineras_arrastre`).

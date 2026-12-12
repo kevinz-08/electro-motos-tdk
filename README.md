@@ -2497,3 +2497,7 @@ La categoría pasa de Accesorios a **Repuestos** con el nombre "Filtros de aire 
 ### 36.5 "Balineras" y "Kit de arrastre" en Repuestos
 
 Repuestos suma las subcategorías **Balineras** y **Kit de arrastre**.
+
+### 36.6 "Conectores" en Sistema Eléctrico
+
+La categoría **Conectores** pasa de Repuestos a Sistema Eléctrico. Sus productos y su URL no cambian.

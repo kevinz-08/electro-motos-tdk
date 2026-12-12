@@ -65,11 +65,11 @@ const SUBCATEGORIES = [
   { slug: 'bobinas',      name: 'Bobinas',      parentSlug: 'sistema-electrico', description: 'Bobinas de alta tensión y de señal para el sistema de encendido.' },
   { slug: 'sensores',      name: 'Sensores',      parentSlug: 'sistema-electrico', description: 'Sensores eléctricos que monitorean y regulan parámetros clave del motor y sistema electrónico de la moto.' },
   { slug: 'motores-de-arranque',      name: 'Motores de Arraque',      parentSlug: 'sistema-electrico', description: 'Motores de arranque que garantizan un encendido rápido y eficiente en todo tipo de motocicletas.' },
+  { slug: 'conectores',   name: 'Conectores',   parentSlug: 'sistema-electrico', description: 'Conectores eléctricos y terminales para reparaciones eléctricas.' },
 
   // ── Repuestos ────────────────────────────────────────────────────────────
   { slug: 'filtro-de-aire',  name: 'Filtro de Aire',  parentSlug: 'repuestos', description: 'Filtros de aire de alto flujo lavables y reutilizables para mayor rendimiento.' },
   { slug: 'bujias',          name: 'Bujías',           parentSlug: 'repuestos', description: 'Bujías de encendido para todas las marcas y cilindradas.' },
-  { slug: 'conectores',      name: 'Conectores',       parentSlug: 'repuestos', description: 'Conectores eléctricos y terminales para reparaciones eléctricas.' },
   { slug: 'filtros-de-aire', name: 'Filtros de aire de alto flujo', parentSlug: 'repuestos', description: 'Filtros de aire de alto flujo para mayor rendimiento.' },
   { slug: 'balineras',       name: 'Balineras',        parentSlug: 'repuestos', description: 'Balineras y rodamientos para ruedas, dirección y motor.' },
   { slug: 'kit-de-arrastre', name: 'Kit de arrastre',  parentSlug: 'repuestos', description: 'Kits de arrastre: piñón, catalina y cadena.' },

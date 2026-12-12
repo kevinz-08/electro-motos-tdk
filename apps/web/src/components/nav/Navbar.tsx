@@ -65,6 +65,8 @@ const MEGA_MENU = [
       { name: 'Bujías',          slug: 'bujias' },
       { name: 'Conectores',      slug: 'conectores' },
       { name: 'Filtros de aire de alto flujo', slug: 'filtros-de-aire' },
+      { name: 'Balineras',       slug: 'balineras' },
+      { name: 'Kit de arrastre', slug: 'kit-de-arrastre' },
       { name: 'Frenos',          slug: 'frenos' },
       { name: 'Repuestos Motor', slug: 'repuestos-motor' },
     ],

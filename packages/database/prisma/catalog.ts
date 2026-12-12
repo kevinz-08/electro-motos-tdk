@@ -71,6 +71,8 @@ const SUBCATEGORIES = [
   { slug: 'bujias',          name: 'Bujías',           parentSlug: 'repuestos', description: 'Bujías de encendido para todas las marcas y cilindradas.' },
   { slug: 'conectores',      name: 'Conectores',       parentSlug: 'repuestos', description: 'Conectores eléctricos y terminales para reparaciones eléctricas.' },
   { slug: 'filtros-de-aire', name: 'Filtros de aire de alto flujo', parentSlug: 'repuestos', description: 'Filtros de aire de alto flujo para mayor rendimiento.' },
+  { slug: 'balineras',       name: 'Balineras',        parentSlug: 'repuestos', description: 'Balineras y rodamientos para ruedas, dirección y motor.' },
+  { slug: 'kit-de-arrastre', name: 'Kit de arrastre',  parentSlug: 'repuestos', description: 'Kits de arrastre: piñón, catalina y cadena.' },
   { slug: 'frenos',          name: 'Frenos',           parentSlug: 'repuestos', description: 'Pastillas, discos y kits de frenos para todas las marcas.' },
   { slug: 'repuestos-motor', name: 'Repuestos Motor',  parentSlug: 'repuestos', description: 'Pistones, anillos, cigüeñales y repuestos internos de motor.' },
 

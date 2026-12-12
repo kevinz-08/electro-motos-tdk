@@ -2493,3 +2493,7 @@ Aceites tiene una nueva subcategoría **Mantenimiento** (menú de escritorio, m�
 ### 36.4 "Filtros de aire de alto flujo" en Repuestos
 
 La categoría pasa de Accesorios a **Repuestos** con el nombre "Filtros de aire de alto flujo". Los productos y la URL (`/catalogo?category=filtros-de-aire`) no cambian.
+
+### 36.5 "Balineras" y "Kit de arrastre" en Repuestos
+
+Repuestos suma las subcategorías **Balineras** y **Kit de arrastre**.

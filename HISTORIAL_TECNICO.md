@@ -4,6 +4,12 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 227. Categorías: "Balineras" y "Kit de arrastre" en Repuestos
+
+- Nuevas subcategorías `balineras` y `kit-de-arrastre` bajo Repuestos (menú, `catalog.ts`, migración `20261211000200_category_repuestos_balineras_arrastre`).
+
+---
+
 ## 226. Categorías: "Filtros de aire de alto flujo" pasa a Repuestos
 
 - `filtros-de-aire` se mueve de Accesorios a Repuestos y se renombra "Filtros de aire de alto flujo" (menú, `catalog.ts` y migración `20261211000100_category_filtros_alto_flujo_repuestos`). Slug y productos no cambian, así que las URLs siguen igual.

@@ -19,9 +19,14 @@ export interface AdminReviewRow {
   email: string
   imageUrl: string | null
   createdAt: string
+  /** Nombre del producto, kit o combo reseñado. */
   productName: string
-  productSlug: string
+  /** Ruta pública con ancla (ej. /producto/x#resenas, /combos/y#resenas). */
+  productHref: string
 }
+
+/** Qué reseñas se listan: las de productos o las de kits y combos. */
+export type ReviewScope = 'productos' | 'kits'
 
 const dateFormat = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -35,8 +40,9 @@ function Stars({ value }: { value: number }) {
   )
 }
 
-function buildHref(filters: { q: string; rating: number | null }, page: number) {
+function buildHref(filters: { q: string; rating: number | null }, page: number, scope: ReviewScope = 'productos') {
   const sp = new URLSearchParams()
+  if (scope === 'kits') sp.set('tipo', 'kits')
   if (filters.q) sp.set('q', filters.q)
   if (filters.rating) sp.set('rating', String(filters.rating))
   if (page > 1) sp.set('page', String(page))
@@ -45,7 +51,7 @@ function buildHref(filters: { q: string; rating: number | null }, page: number) 
 }
 
 export function ReviewAdminList({
-  reviews, total, allCount, page, pageSize, filters,
+  reviews, total, allCount, page, pageSize, filters, scope = 'productos',
 }: {
   reviews: AdminReviewRow[]
   total: number
@@ -53,6 +59,7 @@ export function ReviewAdminList({
   page: number
   pageSize: number
   filters: { q: string; rating: number | null }
+  scope?: ReviewScope
 }) {
   const router = useRouter()
   const { data: session } = useSession()
@@ -81,7 +88,7 @@ export function ReviewAdminList({
     if (!toDelete) return
     setDeleting(true)
     setDeleteError(null)
-    const res = await apiClient(session?.user?.accessToken).delete(`/admin/reviews/${toDelete.id}`)
+    const res = await apiClient(session?.user?.accessToken).delete(`${scope === 'kits' ? '/admin/kit-reviews' : '/admin/reviews'}/${toDelete.id}`)
     setDeleting(false)
     if (!res.ok) {
       setDeleteError(res.error || 'No se pudo borrar la reseña. Intenta nuevamente.')
@@ -97,9 +104,25 @@ export function ReviewAdminList({
         <p className="text-[11px] font-semibold tracking-[0.18em] text-white/25 uppercase mb-1">Clientes</p>
         <h1 className="text-2xl font-bold text-white tracking-tight">Reseñas</h1>
         <p className="text-white/40 text-sm mt-1">
-          Cualquier persona puede dejar una reseña desde la ficha del producto y se publica al instante.
+          Cualquier persona puede dejar una reseña desde la ficha del {scope === 'kits' ? 'kit o combo' : 'producto'} y se publica al instante.
           Revísalas con frecuencia y borra las que no correspondan. {allCount} publicada{allCount === 1 ? '' : 's'} en total.
         </p>
+      </div>
+
+      {/* Productos / Kits y combos */}
+      <div className="flex gap-1.5" role="group" aria-label="Tipo de reseña">
+        {([['productos', 'Productos'], ['kits', 'Kits y combos']] as const).map(([value, label]) => (
+          <Link
+            key={value}
+            href={buildHref({ q: '', rating: null }, 1, value)}
+            aria-current={scope === value ? 'page' : undefined}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              scope === value ? 'bg-white text-black' : 'bg-white/5 text-white/50 hover:text-white'
+            }`}
+          >
+            {label}
+          </Link>
+        ))}
       </div>
 
       {/* Filtros */}
@@ -107,7 +130,7 @@ export function ReviewAdminList({
         className="flex flex-col gap-3 sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault()
-          router.push(buildHref({ q: q.trim(), rating: filters.rating }, 1))
+          router.push(buildHref({ q: q.trim(), rating: filters.rating }, 1, scope))
         }}
       >
         <div className="relative flex-1 max-w-sm">
@@ -115,8 +138,8 @@ export function ReviewAdminList({
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar por producto…"
-            aria-label="Buscar por producto"
+            placeholder={scope === 'kits' ? 'Buscar por kit o combo…' : 'Buscar por producto…'}
+            aria-label={scope === 'kits' ? 'Buscar por kit o combo' : 'Buscar por producto'}
             className="w-full bg-white/5 border border-white/10 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-white/25 focus:outline-none focus:border-blue-500"
           />
         </div>
@@ -124,7 +147,7 @@ export function ReviewAdminList({
           {[null, 5, 4, 3, 2, 1].map((r) => (
             <Link
               key={r ?? 'all'}
-              href={buildHref({ q: filters.q, rating: r }, 1)}
+              href={buildHref({ q: filters.q, rating: r }, 1, scope)}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 filters.rating === r ? 'bg-white text-black' : 'bg-white/5 text-white/50 hover:text-white'
               }`}
@@ -170,7 +193,7 @@ export function ReviewAdminList({
                 </div>
                 <p className="mt-1.5 text-sm text-white/70 whitespace-pre-line break-words">{r.comment}</p>
                 <Link
-                  href={`/producto/${r.productSlug}#resenas`}
+                  href={r.productHref}
                   target="_blank"
                   className="mt-2 inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300"
                 >
@@ -196,8 +219,8 @@ export function ReviewAdminList({
         <nav className="flex items-center justify-between text-sm text-white/50" aria-label="Paginación">
           <span>Página {page} de {pages} · {total} reseñas</span>
           <span className="flex gap-2">
-            {page > 1 && <Link href={buildHref(filters, page - 1)} className="rounded-lg bg-white/5 px-3 py-1.5 hover:text-white">← Anterior</Link>}
-            {page < pages && <Link href={buildHref(filters, page + 1)} className="rounded-lg bg-white/5 px-3 py-1.5 hover:text-white">Siguiente →</Link>}
+            {page > 1 && <Link href={buildHref(filters, page - 1, scope)} className="rounded-lg bg-white/5 px-3 py-1.5 hover:text-white">← Anterior</Link>}
+            {page < pages && <Link href={buildHref(filters, page + 1, scope)} className="rounded-lg bg-white/5 px-3 py-1.5 hover:text-white">Siguiente →</Link>}
           </span>
         </nav>
       )}

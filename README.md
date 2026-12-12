@@ -2532,3 +2532,9 @@ kit), beneficios, política de envíos / cambios / medios de pago / garantía y 
 Tabla `KitReview` y endpoints `POST /kit-reviews` (público) y `GET|DELETE /admin/kit-reviews` (ADMIN). Misma mecánica que las reseñas de producto
 (§35.4): se publican al instante, una por correo y kit, correo privado, foto opcional, Turnstile y límite por IP. Requiere
 `prisma migrate deploy` (migración `20261211000500_kit_reviews`).
+
+### 36.13 Reseñas en kits y combos (tienda y admin)
+
+Las fichas de kits y combos tienen su sección "Reseñas de clientes" con formulario propio. Si el kit aún no tiene reseñas, se muestran las de los
+productos que incluye (con aviso); en cuanto tenga una propia, solo se ven las del kit. El admin las gestiona en `/admin/resenas` → pestaña
+"Kits y combos".

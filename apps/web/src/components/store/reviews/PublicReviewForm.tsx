@@ -4,7 +4,8 @@
  * "Deja una reseña de este producto" (README §35.4). Cualquier persona puede publicar:
  * estrellas 1–5, nombre, correo (privado), comentario y una sola foto opcional.
  *
- * Se envía como multipart a `POST /reviews` (NestJS). El servidor vuelve a validar todo
+ * Se envía como multipart a `POST /reviews` (NestJS), o a `POST /kit-reviews` si recibe `kitId`
+ * (reseña de un kit o combo). El servidor vuelve a validar todo
  * (SubmitProductReview), comprueba el tipo real de la imagen y revalida la caché; aquí
  * se valida solo para dar avisos rápidos. Tras publicar, `router.refresh()` trae la reseña.
  */
@@ -43,7 +44,22 @@ function submitErrorMessage(status: number, error: string): string {
 
 const INPUT ='w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-100'
 
-export function PublicReviewForm({ productId, productName, isFirst }: { productId: string; productName: string; isFirst: boolean }) {
+export function PublicReviewForm({
+  productId,
+  kitId,
+  noun = 'producto',
+  productName,
+  isFirst,
+}: {
+  /** Reseña de un producto. Ignorado si hay `kitId`. */
+  productId?: string
+  /** Reseña de un kit o combo. */
+  kitId?: string
+  /** Cómo llamar a lo reseñado en los textos: 'producto' | 'kit' | 'combo'. */
+  noun?: 'producto' | 'kit' | 'combo'
+  productName: string
+  isFirst: boolean
+}) {
   const router = useRouter()
   const ids = useId()
   const [open, setOpen] = useState(false)
@@ -97,7 +113,8 @@ export function PublicReviewForm({ productId, productName, isFirst }: { productI
     if (TURNSTILE_SITE_KEY && !token) return setError('Espera a que termine la verificación de seguridad')
 
     const fd = new FormData()
-    fd.append('productId', productId)
+    if (kitId) fd.append('kitId', kitId)
+    else fd.append('productId', productId ?? '')
     fd.append('rating', String(rating))
     fd.append('name', name.trim())
     fd.append('email', email.trim().toLowerCase())
@@ -107,7 +124,7 @@ export function PublicReviewForm({ productId, productName, isFirst }: { productI
     if (image) fd.append('image', image)
 
     setSending(true)
-    const res = await apiClient().postForm<{ id: string }>('/reviews', fd)
+    const res = await apiClient().postForm<{ id: string }>(kitId ? '/kit-reviews' : '/reviews', fd)
     setSending(false)
     setTurnstileReset((n) => n + 1)
     if (!res.ok) {
@@ -131,9 +148,9 @@ export function PublicReviewForm({ productId, productName, isFirst }: { productI
     return (
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-bold text-gray-900">Deja una reseña de este producto</p>
+          <p className="font-bold text-gray-900">Deja una reseña de este {noun}</p>
           <p className="mt-0.5 text-sm text-gray-500">
-            {isFirst ? 'Sé el primero en opinar sobre este producto.' : 'Cuéntale a otros clientes cómo te fue.'}
+            {isFirst ? `Sé el primero en opinar sobre este ${noun}.` : 'Cuéntale a otros clientes cómo te fue.'}
           </p>
         </div>
         <button
@@ -154,7 +171,7 @@ export function PublicReviewForm({ productId, productName, isFirst }: { productI
     <form onSubmit={handleSubmit} noValidate className="relative rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-gray-900">Deja una reseña de este producto</h3>
+          <h3 className="text-lg font-bold text-gray-900">Deja una reseña de este {noun}</h3>
           <p className="mt-0.5 text-sm text-gray-500 line-clamp-1">{productName}</p>
         </div>
         <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar formulario" className="text-gray-400 hover:text-gray-700">
@@ -235,7 +252,7 @@ export function PublicReviewForm({ productId, productName, isFirst }: { productI
           maxLength={REVIEW_COMMENT_MAX_LENGTH}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="¿Cómo te fue con el producto? ¿Te sirvió para tu moto?"
+          placeholder={`¿Cómo te fue con el ${noun}? ¿Te sirvió para tu moto?`}
           className={`${INPUT} mt-1 resize-none`}
         />
       </div>

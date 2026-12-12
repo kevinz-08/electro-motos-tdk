@@ -371,6 +371,51 @@ export const getCachedProductReviews = cached(
 )
 
 /**
+ * Reseñas de un kit o combo. Las propias van primero; si el kit todavía no tiene, `fallback`
+ * trae las de los productos que incluye (resumen sobre todas y las más recientes), para que la
+ * ficha no quede vacía. Tags `reviews` (las invalida el API al publicar/borrar) y `kits`.
+ */
+export const getCachedKitReviews = cached(
+  async (kitId: string) => {
+    const own = await prisma.kitReview.findMany({
+      where: { kitId },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, rating: true, comment: true, authorName: true, imageUrl: true, createdAt: true },
+    })
+    const toCard = <T extends { createdAt: Date }>(r: T) => ({ ...r, createdAt: r.createdAt.toISOString() })
+
+    if (own.length > 0) {
+      return {
+        summary: summarizeReviews(own),
+        latest: own.slice(0, PRODUCT_REVIEWS_SHOWN).map(toCard),
+        fallback: { summary: null, latest: [] },
+      }
+    }
+
+    const items = await prisma.kitItem.findMany({ where: { kitId }, select: { productId: true } })
+    const productIds = items.map((i) => i.productId)
+    if (productIds.length === 0) return { summary: null, latest: [], fallback: { summary: null, latest: [] } }
+    const where = { productId: { in: productIds }, ...OPEN_REVIEW_WHERE }
+    const [ratings, latest] = await Promise.all([
+      prisma.productReview.findMany({ where, select: { rating: true } }),
+      prisma.productReview.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: PRODUCT_REVIEWS_SHOWN,
+        select: { id: true, rating: true, comment: true, authorName: true, imageUrl: true, createdAt: true },
+      }),
+    ])
+    return {
+      summary: null,
+      latest: [],
+      fallback: { summary: summarizeReviews(ratings), latest: latest.map(toCard) },
+    }
+  },
+  'kit-reviews',
+  [CACHE_TAGS.reviews, CACHE_TAGS.kits],
+)
+
+/**
  * Prueba social de la home (Fase 4, H-01): reseñas de toda la tienda.
  *
  * Es la única fuente de `SocialProof`. Devuelve las últimas reseñas — sin filtrar por

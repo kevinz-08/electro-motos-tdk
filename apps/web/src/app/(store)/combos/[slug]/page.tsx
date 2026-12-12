@@ -22,7 +22,8 @@ import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import { formatCOP } from '@/components/store/PriceTag'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { toPesos } from '@/lib/analytics'
-import { getCachedAllVisibleKits, getCachedCroSettings, getCachedKitBySlug } from '@/lib/cache'
+import { PRODUCT_REVIEWS_SHOWN, getCachedAllVisibleKits, getCachedCroSettings, getCachedKitBySlug, getCachedKitReviews } from '@/lib/cache'
+import { ProductReviewsSection } from '@/components/store/reviews/ProductReviewsSection'
 import { ShareProductButton } from '@/components/store/ShareProductButton'
 import { BundleBenefits, BundleDeliveryInfo, BundlePolicies } from '@/components/store/BundleInfo'
 import { AddComboButton } from '@/components/store/combos/AddComboButton'
@@ -84,7 +85,7 @@ export default async function ComboPage({ params }: PageProps) {
   if (!combo) notFound()
   if (combo.kind !== 'COMBO') permanentRedirect(kitPath(combo.kind, combo.slug))
 
-  const cro = await getCachedCroSettings()
+  const [cro, reviews] = await Promise.all([getCachedCroSettings(), getCachedKitReviews(combo.id)])
   const parts = groupComboParts(combo)
   const percent = comboSavingsPercent(combo)
   const images = combo.items.flatMap((i) => (i.image ? [cloudinaryUrl(i.image, 'detail')] : []))
@@ -107,7 +108,7 @@ export default async function ComboPage({ params }: PageProps) {
         params={{ currency: 'COP', value: toPesos(combo.price), items: [{ item_id: combo.slug, item_name: combo.name, price: toPesos(combo.price), quantity: 1, item_list_name: 'combo' }] }}
       />
       <JsonLd
-        data={kitJsonLd({ name: combo.name, slug: combo.slug, kind: 'COMBO', description: combo.description, price: combo.price, availableUnits: combo.availableUnits, images })}
+        data={kitJsonLd({ name: combo.name, slug: combo.slug, kind: 'COMBO', description: combo.description, price: combo.price, availableUnits: combo.availableUnits, images, rating: reviews.summary && reviews.summary.count >= cro.reviewsMinCount ? reviews.summary : null })}
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-14">
@@ -242,6 +243,16 @@ export default async function ComboPage({ params }: PageProps) {
             ))}
           </div>
         </section>
+
+        <ProductReviewsSection
+          kitId={combo.id}
+          noun="combo"
+          productName={combo.name}
+          summary={reviews.summary}
+          latest={reviews.latest}
+          fallback={reviews.fallback}
+          shownLimit={PRODUCT_REVIEWS_SHOWN}
+        />
 
         {others.length > 0 && (
           <section className="mt-16" aria-labelledby="otros-combos">

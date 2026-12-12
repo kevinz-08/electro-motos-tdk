@@ -19,7 +19,8 @@ import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import { KitCard } from '@/components/store/KitCard'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { toPesos } from '@/lib/analytics'
-import { getCachedAllVisibleKits, getCachedCroSettings, getCachedKitBySlug } from '@/lib/cache'
+import { PRODUCT_REVIEWS_SHOWN, getCachedAllVisibleKits, getCachedCroSettings, getCachedKitBySlug, getCachedKitReviews } from '@/lib/cache'
+import { ProductReviewsSection } from '@/components/store/reviews/ProductReviewsSection'
 import { ShareProductButton } from '@/components/store/ShareProductButton'
 import { BundleBenefits, BundleDeliveryInfo, BundlePolicies } from '@/components/store/BundleInfo'
 
@@ -73,7 +74,7 @@ export default async function KitPage({ params }: PageProps) {
   // Un combo abierto por /kits/... va a su ruta: una sola URL por contenido.
   if (kit.kind !== 'KIT') permanentRedirect(kitPath(kit.kind, kit.slug))
 
-  const cro = await getCachedCroSettings()
+  const [cro, reviews] = await Promise.all([getCachedCroSettings(), getCachedKitReviews(kit.id)])
   const images = kit.items.flatMap((i) => (i.image ? [cloudinaryUrl(i.image, 'detail')] : []))
 
   return (
@@ -84,7 +85,7 @@ export default async function KitPage({ params }: PageProps) {
       />
       {/* El BreadcrumbList lo emite el componente <Breadcrumbs> de abajo: no se duplica aquí. */}
       <JsonLd
-        data={kitJsonLd({ name: kit.name, slug: kit.slug, description: kit.description, price: kit.price, availableUnits: kit.availableUnits, images })}
+        data={kitJsonLd({ name: kit.name, slug: kit.slug, description: kit.description, price: kit.price, availableUnits: kit.availableUnits, images, rating: reviews.summary && reviews.summary.count >= cro.reviewsMinCount ? reviews.summary : null })}
       />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'Kits', href: '/kits' }, { label: kit.name }]} />
@@ -126,6 +127,16 @@ export default async function KitPage({ params }: PageProps) {
 
         <BundleBenefits kit={kit} className="mt-10" />
         <BundlePolicies cro={cro} className="mt-8 max-w-2xl" />
+
+        <ProductReviewsSection
+          kitId={kit.id}
+          noun="kit"
+          productName={kit.name}
+          summary={reviews.summary}
+          latest={reviews.latest}
+          fallback={reviews.fallback}
+          shownLimit={PRODUCT_REVIEWS_SHOWN}
+        />
       </div>
     </div>
   )

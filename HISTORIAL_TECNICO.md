@@ -4,6 +4,21 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 235. Reseñas de kits y combos en la tienda y en el admin
+
+**Qué se pidió:** reseñas por kit; si el kit no tiene, las de sus productos como respaldo.
+- `lib/cache.ts`: `getCachedKitReviews(kitId)` (tags `reviews` + `kits`). Con reseñas propias devuelve solo esas; sin ellas devuelve `fallback`
+  (resumen y últimas reseñas de los productos que incluye el kit).
+- `ProductReviewsSection` y `PublicReviewForm` aceptan `kitId` y `noun` ('kit' | 'combo'): el formulario publica en `POST /kit-reviews`.
+  Mientras no haya reseñas propias se muestran las del respaldo con el aviso "esto opinan los clientes de los productos que incluye";
+  el formulario sigue siendo del kit. El conteo y la ficha solo cuentan las propias.
+- `/kits/[slug]` y `/combos/[slug]`: sección de reseñas; `kitJsonLd` declara `aggregateRating` solo con reseñas PROPIAS y por encima de `reviewsMinCount`
+  (nunca con las del respaldo, que no son del kit).
+- `/admin/resenas?tipo=kits`: pestaña "Kits y combos" para ver y borrar sus reseñas (`DELETE /admin/kit-reviews/:id`). `AdminReviewRow.productSlug`
+  pasa a `productHref` para enlazar a producto, kit o combo.
+
+---
+
 ## 234. Reseñas propias de kits y combos (base de datos, dominio y API)
 
 **Qué se pidió:** las reseñas de un kit/combo deben ser del kit; si no tiene, se muestran las de sus productos (respaldo). Esta entrada es el backend; la tienda y el admin van en la siguiente.

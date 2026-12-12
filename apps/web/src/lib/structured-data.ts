@@ -332,6 +332,11 @@ export interface KitJsonLdInput {
   images: string[]
   /** KIT (default) o COMBO: decide la URL canónica. */
   kind?: KitKind
+  /**
+   * Resumen de reseñas PROPIAS del kit/combo, ya filtrado por el umbral `reviewsMinCount`.
+   * Las del respaldo (reseñas de sus productos) nunca se declaran aquí: no son del kit.
+   */
+  rating?: { average: number; count: number } | null
 }
 
 /**
@@ -358,6 +363,9 @@ export function kitJsonLd(kit: KitJsonLdInput): JsonLdNode {
       seller: { '@id': ORGANIZATION_ID },
       hasMerchantReturnPolicy: returnPolicyNode(),
     }),
+    aggregateRating: kit.rating
+      ? { '@type': 'AggregateRating', ratingValue: kit.rating.average, reviewCount: kit.rating.count, bestRating: 5, worstRating: 1 }
+      : undefined,
   })
 }
 

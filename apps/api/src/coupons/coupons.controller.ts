@@ -7,11 +7,13 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
 import {
   ICouponRepository,
   IOrderRepository,
+  IBundlePricingSource,
   ValidateCoupon,
+  computeBundleDiscount,
   normalizeBuyerIdKey,
   validateCouponGuestRule,
 } from '@h2r/domain'
-import { COUPON_REPOSITORY, ORDER_REPOSITORY } from '../infrastructure/injection-tokens'
+import { COUPON_REPOSITORY, KIT_REPOSITORY, ORDER_REPOSITORY } from '../infrastructure/injection-tokens'
 import { Roles } from '../auth/decorators/roles.decorator'
 import { CurrentUser, JwtUser } from '../auth/decorators/current-user.decorator'
 import { OptionalAuth } from '../auth/decorators/optional-auth.decorator'
@@ -26,6 +28,7 @@ export class CouponsController {
   constructor(
     @Inject(COUPON_REPOSITORY) private readonly couponRepo: ICouponRepository,
     @Inject(ORDER_REPOSITORY)  private readonly orderRepo: IOrderRepository,
+    @Inject(KIT_REPOSITORY)    private readonly bundleSource: IBundlePricingSource,
   ) {}
 
   /**
@@ -42,11 +45,25 @@ export class CouponsController {
   async validate(@Body() dto: ValidateCouponDto, @CurrentUser() user: JwtUser | undefined) {
     const useCase = new ValidateCoupon(this.couponRepo, this.orderRepo)
     const buyerIdKey = dto.buyer ? normalizeBuyerIdKey(dto.buyer.idType, dto.buyer.idNumber) : null
+
+    // Las unidades que forman un kit/combo completo ya tienen descuento: el cupón no las cuenta.
+    // Mismo cálculo que CreateOrder, con las definiciones de la BD (el cliente solo manda id y cantidad).
+    let bundledUnits: Record<string, number> = {}
+    const bundleRequests = (dto.bundles ?? []).filter((b) => b.kitId && b.quantity > 0)
+    if (bundleRequests.length > 0) {
+      const definitions = await this.bundleSource.findBundlesForPricing([...new Set(bundleRequests.map((b) => b.kitId))])
+      bundledUnits = computeBundleDiscount(
+        dto.items.map((i) => ({ productId: i.productId, quantity: i.quantity, price: i.price })),
+        bundleRequests,
+        definitions,
+      ).bundledUnits
+    }
+
     const result = await useCase.execute({
       code: dto.code,
       userId: user?.id ?? null,
       buyerIdKey: buyerIdKey || null,
-      items: dto.items,
+      items: dto.items.map((i) => ({ ...i, bundledQuantity: bundledUnits[i.productId] ?? 0 })),
     })
     if (!result.ok) throw result.error
     return result.value

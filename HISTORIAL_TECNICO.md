@@ -4,6 +4,20 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 231. Cupones: no aplican a kits ni combos
+
+**Qué se pidió:** los cupones de descuento no deben aplicarse a combos y kits, porque ya llevan descuento.
+- `Kit.ts`: `computeBundleDiscount` devuelve además `bundledUnits` (productId → unidades dentro de un kit/combo completo).
+- `ValidateCoupon`: cada ítem acepta `bundledQuantity`; el cupón solo cuenta `quantity - bundledQuantity`. Si todo el carrito
+  son unidades de kits responde "Los kits y combos ya incluyen descuento: el cupón no aplica a ellos"
+  (`COUPON_NOT_APPLICABLE_TO_BUNDLES_MESSAGE`). Un mismo producto suelto y dentro de un kit solo descuenta las unidades sueltas.
+- `CreateOrder`: pasa `bundledQuantity` al cupón con los kits de la BD (el cliente solo manda id y cantidad), así el cobro no depende del navegador.
+- API: `POST /coupons/validate` acepta `bundles` (`ValidateCouponBundleDto`) y calcula lo mismo con `KIT_REPOSITORY`.
+- Checkout: envía `bundles` al validar y muestra el aviso "Los kits y combos ya incluyen descuento: el cupón no se aplica a sus productos".
+- **Tests:** Kit (+2), ValidateCoupon (+5), CreateOrder (+2), `coupons.controller.test.ts` (4, nuevo). Dominio 481 y API 300 en verde.
+
+---
+
 ## 230. Compatibilidades: crear el modelo de moto al momento
 
 **Qué se pidió:** si la moto no está en la lista de compatibilidades, poder escribirla; que la tabla no quede en blanco.

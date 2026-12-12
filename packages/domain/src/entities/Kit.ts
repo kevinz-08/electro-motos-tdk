@@ -192,6 +192,11 @@ export interface BundleDiscountResult {
   applied: AppliedBundle[]
   /** Suma de quantity × discountPerUnit, en centavos COP. */
   discountTotal: number
+  /**
+   * Unidades de cada producto (productId → cantidad) que quedaron dentro de un kit/combo
+   * descontado. Esas unidades ya llevan su descuento: los cupones no se aplican sobre ellas.
+   */
+  bundledUnits: Record<string, number>
 }
 
 /**
@@ -230,6 +235,7 @@ export function computeBundleDiscount(
 
   const byId = new Map(definitions.map((d) => [d.id, d]))
   const applied: AppliedBundle[] = []
+  const bundledUnits: Record<string, number> = {}
 
   for (const [kitId, wanted] of requested) {
     const def = byId.get(kitId)
@@ -248,10 +254,11 @@ export function computeBundleDiscount(
 
     for (const item of def.items) {
       remaining.set(item.productId, (remaining.get(item.productId) ?? 0) - item.quantity * possible)
+      bundledUnits[item.productId] = (bundledUnits[item.productId] ?? 0) + item.quantity * possible
     }
     applied.push({ kitId, name: def.name, kind: def.kind, quantity: possible, discountPerUnit })
   }
 
   const discountTotal = applied.reduce((sum, a) => sum + a.quantity * a.discountPerUnit, 0)
-  return { applied, discountTotal }
+  return { applied, discountTotal, bundledUnits }
 }

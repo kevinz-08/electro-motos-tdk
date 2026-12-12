@@ -175,6 +175,8 @@ export function CheckoutForm({ userEmail, codEnabled, codDepositCents, shippingO
           categoryId: i.product.categoryId,
           parentCategoryId: i.product.parentCategoryId ?? null,
         })),
+        // Kits/combos: ya llevan descuento, el servidor excluye sus unidades del cupón.
+        ...(bundles.length > 0 && { bundles: bundles.map((b) => ({ kitId: b.kitId, quantity: b.quantity })) }),
       })
       if (!res.ok) {
         setCouponError(res.error ?? 'Cupón no válido')
@@ -691,6 +693,11 @@ export function CheckoutForm({ userEmail, codEnabled, codDepositCents, shippingO
                       Crear cuenta
                     </a>
                   </div>
+                )}
+                {bundleLines.length > 0 && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Los kits y combos ya incluyen descuento: el cupón no se aplica a sus productos.
+                  </p>
                 )}
                 {isGuest && !couponError && !appliedCoupon && (
                   <p className="mt-2 text-xs text-gray-400">

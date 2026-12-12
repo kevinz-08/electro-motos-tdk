@@ -5,6 +5,7 @@ import type { IOrderRepository } from '@/domain/repositories/IOrderRepository'
 import type { Coupon } from '@/domain/entities/Coupon'
 import type { ValidateCouponItem } from '@/domain/use-cases/coupons/ValidateCoupon'
 import {
+  COUPON_NOT_APPLICABLE_TO_BUNDLES_MESSAGE,
   COUPON_REQUIRES_ACCOUNT_MESSAGE,
   COUPON_FIRST_PURCHASE_REQUIRES_ACCOUNT_MESSAGE,
 } from '@/domain/use-cases/coupons/ValidateCoupon'
@@ -328,5 +329,70 @@ describe('ValidateCoupon', () => {
       ...INPUT_BASE, buyerIdKey: 'CC:123456', items: [makeItem()],
     })
     expect(orderRepo.hasApprovedOrders).toHaveBeenCalledWith({ userId: 'user-1', buyerIdKey: 'CC:123456' })
+  })
+})
+
+describe('ValidateCoupon — kits y combos', () => {
+  const storeCoupon = () => makeCoupon({ scope: 'STORE', type: 'PERCENTAGE', value: 1000 }) // 10 %
+
+  it('no aplica el cupón a unidades que pertenecen a un kit/combo', async () => {
+    const { couponRepo, orderRepo } = makeRepos(storeCoupon())
+    const useCase = new ValidateCoupon(couponRepo, orderRepo)
+    const result = await useCase.execute({
+      ...INPUT_BASE,
+      items: [makeItem({ quantity: 2, bundledQuantity: 2 })],
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.code).toBe('VALIDATION_ERROR')
+      expect(result.error.message).toBe(COUPON_NOT_APPLICABLE_TO_BUNDLES_MESSAGE)
+    }
+  })
+
+  it('con un kit y un producto suelto, el descuento solo cuenta el producto suelto', async () => {
+    const { couponRepo, orderRepo } = makeRepos(storeCoupon())
+    const useCase = new ValidateCoupon(couponRepo, orderRepo)
+    const result = await useCase.execute({
+      ...INPUT_BASE,
+      items: [
+        makeItem({ productId: 'in-kit', quantity: 1, bundledQuantity: 1, price: 20_000_000 }),
+        makeItem({ productId: 'loose', quantity: 1, price: 10_000_000 }),
+      ],
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.eligibleProductIds).toEqual(['loose'])
+      expect(result.value.discount).toBe(1_000_000) // 10 % de 100.000 COP, no de 300.000
+    }
+  })
+
+  it('el mismo producto suelto y dentro de un kit: solo cuentan las unidades sueltas', async () => {
+    const { couponRepo, orderRepo } = makeRepos(storeCoupon())
+    const useCase = new ValidateCoupon(couponRepo, orderRepo)
+    const result = await useCase.execute({
+      ...INPUT_BASE,
+      items: [makeItem({ quantity: 3, bundledQuantity: 2 })],
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.value.discount).toBe(1_000_000) // solo 1 unidad × 100.000 COP × 10 %
+  })
+
+  it('cupón de producto: si ese producto va solo dentro de un kit, no aplica', async () => {
+    const { couponRepo, orderRepo } = makeRepos(makeCoupon({ scope: 'PRODUCT', productId: 'prod-1', categoryIds: [] }))
+    const useCase = new ValidateCoupon(couponRepo, orderRepo)
+    const result = await useCase.execute({
+      ...INPUT_BASE,
+      items: [makeItem({ quantity: 1, bundledQuantity: 1 }), makeItem({ productId: 'other' })],
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.error.message).toBe('Este cupón no aplica a los productos en tu carrito')
+  })
+
+  it('sin bundledQuantity se comporta como antes (compatibilidad)', async () => {
+    const { couponRepo, orderRepo } = makeRepos(storeCoupon())
+    const useCase = new ValidateCoupon(couponRepo, orderRepo)
+    const result = await useCase.execute({ ...INPUT_BASE, items: [makeItem({ quantity: 2 })] })
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.value.discount).toBe(2_000_000)
   })
 })

@@ -184,6 +184,8 @@ export class CreateOrder {
     // y los productos de cada kit, de la BD. Se acumula con el cupón (ambos se restan del total).
     let bundleDiscountAmount = 0
     let appliedBundles: AppliedBundle[] = []
+    // Unidades dentro de un kit/combo: ya llevan descuento, el cupón no las toca.
+    let bundledUnits: Record<string, number> = {}
     const bundleRequests = (input.bundles ?? []).filter((b) => b.kitId && b.quantity > 0)
     if (bundleRequests.length > 0) {
       if (!this.bundleSource) {
@@ -197,6 +199,7 @@ export class CreateOrder {
       )
       bundleDiscountAmount = Math.min(bundleResult.discountTotal, productSubtotal)
       appliedBundles = bundleResult.applied
+      bundledUnits = bundleResult.bundledUnits
     }
 
     // 2. Validar y aplicar cupón si se proporcionó uno.
@@ -219,6 +222,7 @@ export class CreateOrder {
           parentCategoryId: item._parentCategoryId,
           price: item.priceAtPurchase,
           quantity: item.quantity,
+          bundledQuantity: bundledUnits[item.productId] ?? 0,
         })),
       })
       if (!couponResult.ok) return couponResult

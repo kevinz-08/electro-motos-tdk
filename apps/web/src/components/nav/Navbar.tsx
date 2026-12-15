@@ -56,6 +56,7 @@ const MEGA_MENU = [
       { name: 'Bobinas',     slug: 'bobinas' },
       { name: 'Sensores',     slug: 'sensores' },
       { name: 'Motores de Arranque',     slug: 'motores-de-arranque' },
+      { name: 'Conectores',  slug: 'conectores' },
     ],
   },
   {
@@ -63,7 +64,9 @@ const MEGA_MENU = [
     children: [
       { name: 'Filtro de Aire',  slug: 'filtro-de-aire' },
       { name: 'Bujías',          slug: 'bujias' },
-      { name: 'Conectores',      slug: 'conectores' },
+      { name: 'Filtros de aire de alto flujo', slug: 'filtros-de-aire' },
+      { name: 'Balineras',       slug: 'balineras' },
+      { name: 'Kit de arrastre', slug: 'kit-de-arrastre' },
       { name: 'Frenos',          slug: 'frenos' },
       { name: 'Repuestos Motor', slug: 'repuestos-motor' },
     ],
@@ -73,6 +76,7 @@ const MEGA_MENU = [
     children: [
       { name: 'Liquimoly', slug: 'liquimoly' },
       { name: 'Castrol',   slug: 'castrol' },
+      { name: 'Mantenimiento', slug: 'mantenimiento' },
     ],
   },
   {
@@ -89,9 +93,8 @@ const MEGA_MENU = [
       { name: 'Espejos',              slug: 'espejos' },
       { name: 'Exploradoras',         slug: 'exploradores' },
       { name: 'Bombillos LED',        slug: 'bombillas-led' },
-      { name: 'Balaclavas',           slug: 'balaclavas' },
+      { name: 'CarPlay',              slug: 'carplay' },
       { name: 'Fender',               slug: 'fender' },
-      { name: 'Filtros de Aire de alto flujo', slug: 'filtros-de-aire' },
       { name: 'Seguridad',            slug: 'seguridad' },
       { name: 'Stop',                 slug: 'stop' },
       { name: 'Accesorios Generales', slug: 'accesorios-generales' },
@@ -525,6 +528,180 @@ export function Navbar() {
       </div>
   )
 
+  /** Mega menú (desktop) y menú móvil: los comparten el layout estándar y el del catálogo. */
+  const menuPanelsEl = (
+    <>
+          {/* ── Mega menu desktop (full-width, dentro del header sticky) ── */}
+          {catOpen && (
+            <div
+              ref={panelRef}
+              onMouseEnter={handleCatEnter}
+              onMouseLeave={handleCatLeave}
+              className="hidden md:block absolute top-full left-0 right-0 w-full bg-[#0d0d0d] border-t border-white/10 shadow-2xl z-50"
+            >
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+                {/* Cabecera del mega menu */}
+                <div className="flex items-center justify-between mb-7">
+                  <p className="text-[11px] font-bold text-white/30 uppercase tracking-[0.2em]">Categorías</p>
+                  <Link
+                    href="/catalogo"
+                  className="text-xs font-semibold text-sky-300 hover:text-sky-200 transition-colors flex items-center gap-1"
+                    onClick={() => setCatOpen(false)}
+                  >
+                    Ver catálogo completo
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </Link>
+                </div>
+
+                {/* Columnas — una por categoría padre */}
+                <div className="grid grid-cols-5 gap-6">
+                  {MEGA_MENU.map((parent) => (
+                    <div key={parent.slug}>
+                      {/* Título padre */}
+                      <Link
+                        href={`/catalogo?category=${parent.slug}`}
+                        onClick={() => setCatOpen(false)}
+                        className="group block mb-3"
+                      >
+                        <span className="text-base font-bold text-white group-hover:text-sky-300 transition-colors leading-tight">
+                          {parent.name}
+                        </span>
+                        {/* Línea subrayado animada */}
+                        <span className="block mt-1 h-px w-8 bg-sky-400/70 group-hover:w-full transition-all duration-300 ease-out" />
+                      </Link>
+
+                      {/* Subcategorías */}
+                      {parent.children.length > 0 ? (
+                        <ul className="space-y-1.5">
+                          {parent.children.map((child) => (
+                            <li key={child.slug}>
+                              <Link
+                                href={`/catalogo?category=${child.slug}`}
+                                onClick={() => setCatOpen(false)}
+                                className="text-sm text-white/50 hover:text-white/90 transition-colors leading-snug"
+                              >
+                                {child.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-white/25 italic">Próximamente</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Menú móvil ── */}
+          {mobileOpen && (
+            <div className="md:hidden border-t border-white/10 bg-[#0a0a0a] px-4 py-3 space-y-1 max-h-[calc(100svh-4rem)] overflow-y-auto">
+
+              {/* Categorías con acordeón */}
+              <div>
+                <button
+                  onClick={() => setMobileCatOpen((v) => !v)}
+                  className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors"
+                >
+                  Categorías
+                  <svg className={`w-4 h-4 transition-transform duration-200 ${mobileCatOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                {mobileCatOpen && (
+                  <div className="mt-1 ml-3 space-y-3 pb-1">
+                    <Link href="/catalogo" className="block px-3 py-2 text-sm font-semibold text-sky-300 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+                      Ver todo el catálogo →
+                    </Link>
+                    {MEGA_MENU.map((parent) => (
+                      <div key={parent.slug}>
+                        <Link
+                          href={`/catalogo?category=${parent.slug}`}
+                          className="block px-3 py-1.5 text-sm font-semibold text-white hover:text-sky-300 transition-colors"
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          {parent.name}
+                        </Link>
+                        {parent.children.length > 0 && (
+                          <div className="ml-3 mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
+                            {parent.children.map((child) => (
+                              <Link
+                                key={child.slug}
+                                href={`/catalogo?category=${child.slug}`}
+                                className="block px-2 py-1 text-xs text-white/50 hover:text-white/90 transition-colors"
+                                onClick={() => setMobileOpen(false)}
+                              >
+                                {child.name}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <Link href="/kits" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+                Kits
+              </Link>
+
+              <Link href="/combos" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+                Combos
+              </Link>
+
+              <Link href="/catalogo" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+                Catálogo
+              </Link>
+
+              {/* Cuenta en móvil */}
+              {session?.user ? (
+                <>
+                  <div className="border-t border-white/10 pt-2 mt-2">
+                    <button
+                      onClick={() => { setMobileOpen(false); setProfileOpen(true) }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-white hover:bg-white/5 rounded-lg transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-full bg-sky-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                        {initials}
+                      </div>
+                      <div className="text-left min-w-0">
+                        <p className="font-semibold text-white truncate">{firstName}</p>
+                        <p className="text-xs text-white/40 truncate">{user?.email}</p>
+                      </div>
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => { sessionStorage.setItem('tdk-logout', '1'); signOut({ callbackUrl: '/' }); setMobileOpen(false) }}
+                    className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                  >
+                    Cerrar sesión
+                  </button>
+                </>
+              ) : (
+                <div className="border-t border-white/10 pt-2 mt-2 space-y-0.5">
+                  <Link href="/auth/login" className="block px-3 py-2.5 text-sm font-semibold text-sky-300 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+                    Iniciar sesión
+                  </Link>
+                  <Link href="/auth/register" className="block px-3 py-2.5 text-sm text-white/70 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+                    Crear cuenta
+                  </Link>
+                </div>
+              )}
+
+              <Link href="/contacto" className="block w-full text-left px-3 py-2.5 text-sm font-medium text-white/80 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
+                Contáctanos
+              </Link>
+            </div>
+          )}
+    </>
+  )
+
   // ─────────────────────────────────────────────────────────────────────────
   // Layout catálogo
   // ─────────────────────────────────────────────────────────────────────────
@@ -539,6 +716,27 @@ export function Navbar() {
               <Link href="/" className="shrink-0">
                 <Image src="/assets/logo.webp" alt="H2R Online Store" width={70} height={52} className="object-contain" style={{ height: 'auto' }} priority />
               </Link>
+
+              {/* Categorías — el acceso al menú sigue visible dentro del catálogo para cambiar de categoría */}
+              <div
+                ref={catRef}
+                onMouseEnter={handleCatEnter}
+                onMouseLeave={handleCatLeave}
+                className="hidden md:block shrink-0"
+              >
+                <button
+                  className="flex items-center gap-1 px-4 py-2 text-sm font-medium tracking-wide text-white/80 hover:text-white transition-colors rounded-lg hover:bg-white/5"
+                  aria-expanded={catOpen}
+                >
+                  Categorías
+                  <svg
+                    className={`w-3 h-3 transition-transform duration-200 ${catOpen ? 'rotate-180' : ''}`}
+                    fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
 
               {/* Buscador central — barra inline solo desde md:, en móvil se usa el ícono + overlay */}
               <form onSubmit={handleCatalogSearch} className="hidden md:flex flex-1 items-center max-w-2xl mx-auto">
@@ -590,9 +788,22 @@ export function Navbar() {
                   {userOpen && userDropdownEl}
                 </div>
                 <CartIcon />
+
+                {/* Hamburger móvil — abre el mismo menú con las categorías */}
+                <button
+                  className="md:hidden p-2 text-white/70 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+                  onClick={() => setMobileOpen((v) => !v)}
+                  aria-label="Abrir menú"
+                  aria-expanded={mobileOpen}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={mobileOpen ? 'M6 18L18 6M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'} />
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
+          {menuPanelsEl}
         </header>
 
         {/* Modal de perfil y overlay de búsqueda — fuera del <header> para evitar conflictos de z-index/overflow */}
@@ -708,174 +919,7 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* ── Mega menu desktop (full-width, dentro del header sticky) ── */}
-        {catOpen && (
-          <div
-            ref={panelRef}
-            onMouseEnter={handleCatEnter}
-            onMouseLeave={handleCatLeave}
-            className="hidden md:block absolute top-full left-0 right-0 w-full bg-[#0d0d0d] border-t border-white/10 shadow-2xl z-50"
-          >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-              {/* Cabecera del mega menu */}
-              <div className="flex items-center justify-between mb-7">
-                <p className="text-[11px] font-bold text-white/30 uppercase tracking-[0.2em]">Categorías</p>
-                <Link
-                  href="/catalogo"
-                className="text-xs font-semibold text-sky-300 hover:text-sky-200 transition-colors flex items-center gap-1"
-                  onClick={() => setCatOpen(false)}
-                >
-                  Ver catálogo completo
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </Link>
-              </div>
-
-              {/* Columnas — una por categoría padre */}
-              <div className="grid grid-cols-5 gap-6">
-                {MEGA_MENU.map((parent) => (
-                  <div key={parent.slug}>
-                    {/* Título padre */}
-                    <Link
-                      href={`/catalogo?category=${parent.slug}`}
-                      onClick={() => setCatOpen(false)}
-                      className="group block mb-3"
-                    >
-                      <span className="text-base font-bold text-white group-hover:text-sky-300 transition-colors leading-tight">
-                        {parent.name}
-                      </span>
-                      {/* Línea subrayado animada */}
-                      <span className="block mt-1 h-px w-8 bg-sky-400/70 group-hover:w-full transition-all duration-300 ease-out" />
-                    </Link>
-
-                    {/* Subcategorías */}
-                    {parent.children.length > 0 ? (
-                      <ul className="space-y-1.5">
-                        {parent.children.map((child) => (
-                          <li key={child.slug}>
-                            <Link
-                              href={`/catalogo?category=${child.slug}`}
-                              onClick={() => setCatOpen(false)}
-                              className="text-sm text-white/50 hover:text-white/90 transition-colors leading-snug"
-                            >
-                              {child.name}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-xs text-white/25 italic">Próximamente</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Menú móvil ── */}
-        {mobileOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#0a0a0a] px-4 py-3 space-y-1 max-h-[calc(100svh-4rem)] overflow-y-auto">
-
-            {/* Categorías con acordeón */}
-            <div>
-              <button
-                onClick={() => setMobileCatOpen((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors"
-              >
-                Categorías
-                <svg className={`w-4 h-4 transition-transform duration-200 ${mobileCatOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-              {mobileCatOpen && (
-                <div className="mt-1 ml-3 space-y-3 pb-1">
-                  <Link href="/catalogo" className="block px-3 py-2 text-sm font-semibold text-sky-300 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
-                    Ver todo el catálogo →
-                  </Link>
-                  {MEGA_MENU.map((parent) => (
-                    <div key={parent.slug}>
-                      <Link
-                        href={`/catalogo?category=${parent.slug}`}
-                        className="block px-3 py-1.5 text-sm font-semibold text-white hover:text-sky-300 transition-colors"
-                        onClick={() => setMobileOpen(false)}
-                      >
-                        {parent.name}
-                      </Link>
-                      {parent.children.length > 0 && (
-                        <div className="ml-3 mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
-                          {parent.children.map((child) => (
-                            <Link
-                              key={child.slug}
-                              href={`/catalogo?category=${child.slug}`}
-                              className="block px-2 py-1 text-xs text-white/50 hover:text-white/90 transition-colors"
-                              onClick={() => setMobileOpen(false)}
-                            >
-                              {child.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <Link href="/kits" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
-              Kits
-            </Link>
-
-            <Link href="/combos" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
-              Combos
-            </Link>
-
-            <Link href="/catalogo" className="block px-3 py-2.5 text-sm font-medium text-white hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
-              Catálogo
-            </Link>
-
-            {/* Cuenta en móvil */}
-            {session?.user ? (
-              <>
-                <div className="border-t border-white/10 pt-2 mt-2">
-                  <button
-                    onClick={() => { setMobileOpen(false); setProfileOpen(true) }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-white hover:bg-white/5 rounded-lg transition-colors"
-                  >
-                    <div className="w-7 h-7 rounded-full bg-sky-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
-                      {initials}
-                    </div>
-                    <div className="text-left min-w-0">
-                      <p className="font-semibold text-white truncate">{firstName}</p>
-                      <p className="text-xs text-white/40 truncate">{user?.email}</p>
-                    </div>
-                  </button>
-                </div>
-                <button
-                  onClick={() => { sessionStorage.setItem('tdk-logout', '1'); signOut({ callbackUrl: '/' }); setMobileOpen(false) }}
-                  className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                >
-                  Cerrar sesión
-                </button>
-              </>
-            ) : (
-              <div className="border-t border-white/10 pt-2 mt-2 space-y-0.5">
-                <Link href="/auth/login" className="block px-3 py-2.5 text-sm font-semibold text-sky-300 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
-                  Iniciar sesión
-                </Link>
-                <Link href="/auth/register" className="block px-3 py-2.5 text-sm text-white/70 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
-                  Crear cuenta
-                </Link>
-              </div>
-            )}
-
-            <Link href="/contacto" className="block w-full text-left px-3 py-2.5 text-sm font-medium text-white/80 hover:bg-white/5 rounded-lg transition-colors" onClick={() => setMobileOpen(false)}>
-              Contáctanos
-            </Link>
-          </div>
-        )}
+        {menuPanelsEl}
       </header>
 
       {/* Modal de perfil y overlay de búsqueda — fuera del <header> para evitar conflictos de z-index/overflow */}

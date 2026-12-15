@@ -65,11 +65,14 @@ const SUBCATEGORIES = [
   { slug: 'bobinas',      name: 'Bobinas',      parentSlug: 'sistema-electrico', description: 'Bobinas de alta tensión y de señal para el sistema de encendido.' },
   { slug: 'sensores',      name: 'Sensores',      parentSlug: 'sistema-electrico', description: 'Sensores eléctricos que monitorean y regulan parámetros clave del motor y sistema electrónico de la moto.' },
   { slug: 'motores-de-arranque',      name: 'Motores de Arraque',      parentSlug: 'sistema-electrico', description: 'Motores de arranque que garantizan un encendido rápido y eficiente en todo tipo de motocicletas.' },
+  { slug: 'conectores',   name: 'Conectores',   parentSlug: 'sistema-electrico', description: 'Conectores eléctricos y terminales para reparaciones eléctricas.' },
 
   // ── Repuestos ────────────────────────────────────────────────────────────
   { slug: 'filtro-de-aire',  name: 'Filtro de Aire',  parentSlug: 'repuestos', description: 'Filtros de aire de alto flujo lavables y reutilizables para mayor rendimiento.' },
   { slug: 'bujias',          name: 'Bujías',           parentSlug: 'repuestos', description: 'Bujías de encendido para todas las marcas y cilindradas.' },
-  { slug: 'conectores',      name: 'Conectores',       parentSlug: 'repuestos', description: 'Conectores eléctricos y terminales para reparaciones eléctricas.' },
+  { slug: 'filtros-de-aire', name: 'Filtros de aire de alto flujo', parentSlug: 'repuestos', description: 'Filtros de aire de alto flujo para mayor rendimiento.' },
+  { slug: 'balineras',       name: 'Balineras',        parentSlug: 'repuestos', description: 'Balineras y rodamientos para ruedas, dirección y motor.' },
+  { slug: 'kit-de-arrastre', name: 'Kit de arrastre',  parentSlug: 'repuestos', description: 'Kits de arrastre: piñón, catalina y cadena.' },
   { slug: 'frenos',          name: 'Frenos',           parentSlug: 'repuestos', description: 'Pastillas, discos y kits de frenos para todas las marcas.' },
   { slug: 'repuestos-motor', name: 'Repuestos Motor',  parentSlug: 'repuestos', description: 'Pistones, anillos, cigüeñales y repuestos internos de motor.' },
 
@@ -81,6 +84,7 @@ const SUBCATEGORIES = [
   // ── Aceites ──────────────────────────────────────────────────────────────
   { slug: 'liquimoly', name: 'Liquimoly', parentSlug: 'aceites', description: 'Aceites de motor y aditivos Liqui-Moly de alta performance.' },
   { slug: 'castrol',   name: 'Castrol',   parentSlug: 'aceites', description: 'Aceites Castrol para moto.' },
+  { slug: 'mantenimiento', name: 'Mantenimiento', parentSlug: 'aceites', description: 'Aceites y productos para el mantenimiento periódico de tu moto.' },
 
   // ── Accesorios ───────────────────────────────────────────────────────────
   { slug: 'espejos',              name: 'Espejos',              parentSlug: 'accesorios', description: 'Espejos retrovisores universales y específicos para cada moto.' },
@@ -89,8 +93,8 @@ const SUBCATEGORIES = [
   { slug: 'equipamiento',         name: 'Equipamiento',         parentSlug: 'accesorios', description: 'Balaclavas, guantes y accesorios de protección para el motociclista.' },
   { slug: 'objetivo',             name: 'Objetivo',             parentSlug: 'accesorios', description: 'Accesorios de cámara y soporte de dispositivos para moto.' },
   { slug: 'balaclavas',           name: 'Balaclavas',           parentSlug: 'accesorios', description: 'Balaclavas y pasamontañas para protección del motociclista.' },
+  { slug: 'carplay',              name: 'CarPlay',              parentSlug: 'accesorios', description: 'Pantallas y dispositivos CarPlay para moto.' },
   { slug: 'fender',               name: 'Fender',               parentSlug: 'accesorios', description: 'Fenders y guardabarro para personalización de motos.' },
-  { slug: 'filtros-de-aire',      name: 'Filtros de Aire de alto flujo', parentSlug: 'accesorios', description: 'Filtros de aire de alto flujo para mayor rendimiento.' },
   { slug: 'seguridad',            name: 'Seguridad',            parentSlug: 'accesorios', description: 'Alarmas, candados y sistemas de seguridad para moto.' },
   { slug: 'stop',                 name: 'Stop',                 parentSlug: 'accesorios', description: 'Stops integrados y luces traseras LED para moto.' },
   { slug: 'accesorios-generales', name: 'Accesorios Generales', parentSlug: 'accesorios', description: 'Cascos, manubrios, direccionales y accesorios varios para moto.' },

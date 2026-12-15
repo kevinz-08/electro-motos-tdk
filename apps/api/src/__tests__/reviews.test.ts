@@ -37,7 +37,7 @@ describe('ReviewsController', () => {
     reviewRepo.create.mockImplementation(async (input) => ({ id: 'r1', createdAt: new Date(), ...input }))
     imageStorage.upload.mockResolvedValue({ url: 'https://cdn/r.jpg', publicId: 'h2r-online-store/reviews/r' })
     controller = new ReviewsController(
-      reviewRepo as never, prisma as never, imageStorage as never, turnstile as never, storefrontCache as never,
+      reviewRepo as never, prisma as never, imageStorage as never, turnstile as never, storefrontCache as never, {} as never,
     )
   })
 

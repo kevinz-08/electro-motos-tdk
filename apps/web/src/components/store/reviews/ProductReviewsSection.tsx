@@ -11,16 +11,31 @@ import { ReviewCards, type ReviewCardData } from './ReviewCards'
 import { PublicReviewForm } from './PublicReviewForm'
 
 interface Props {
-  productId: string
+  /** Reseñas de un producto. Ignorado si hay `kitId`. */
+  productId?: string
+  /** Reseñas de un kit o combo (se publican con `POST /kit-reviews`). */
+  kitId?: string
+  /** Cómo llamar a lo reseñado en los textos. */
+  noun?: 'producto' | 'kit' | 'combo'
   productName: string
   summary: RatingSummary | null
   latest: ReviewCardData[]
   /** Cuántas cards como máximo trae `latest` (para avisar que hay más). */
   shownLimit: number
+  /**
+   * Respaldo para kits/combos sin reseñas propias: las reseñas de los productos que incluye.
+   * Solo se muestran mientras no haya ninguna propia.
+   */
+  fallback?: { summary: RatingSummary | null; latest: ReviewCardData[] }
 }
 
-export function ProductReviewsSection({ productId, productName, summary, latest, shownLimit }: Props) {
-  const count = summary?.count ?? 0
+export function ProductReviewsSection({
+  productId, kitId, noun = 'producto', productName, summary: ownSummary, latest: ownLatest, shownLimit, fallback,
+}: Props) {
+  const count = ownSummary?.count ?? 0
+  const usingFallback = count === 0 && !!fallback && fallback.latest.length > 0
+  const summary = usingFallback ? fallback.summary : ownSummary
+  const latest = usingFallback ? fallback.latest : ownLatest
 
   return (
     <section id="resenas" className="mt-16 border-t border-gray-100 pt-10 scroll-mt-24" aria-labelledby="resenas-titulo">
@@ -28,7 +43,9 @@ export function ProductReviewsSection({ productId, productName, summary, latest,
         <div>
           <h2 id="resenas-titulo" className="text-2xl font-bold text-gray-900">Reseñas de clientes</h2>
           <p className="mt-1 text-sm text-gray-500">
-            {count === 0 ? 'Todavía no hay reseñas de este producto.' : `${count} ${count === 1 ? 'reseña' : 'reseñas'} de clientes.`}
+            {count === 0
+              ? `Todavía no hay reseñas de este ${noun}.${usingFallback ? ' Mientras tanto, esto opinan los clientes de los productos que incluye.' : ''}`
+              : `${count} ${count === 1 ? 'reseña' : 'reseñas'} de clientes.`}
           </p>
         </div>
 
@@ -61,14 +78,14 @@ export function ProductReviewsSection({ productId, productName, summary, latest,
       {latest.length > 0 && (
         <div className="mt-6">
           <ReviewCards reviews={latest} />
-          {count > shownLimit && (
+          {!usingFallback && count > shownLimit && (
             <p className="mt-3 text-xs text-gray-400">Mostrando las {shownLimit} reseñas más recientes.</p>
           )}
         </div>
       )}
 
       <div className="mt-6">
-        <PublicReviewForm productId={productId} productName={productName} isFirst={count === 0} />
+        <PublicReviewForm productId={productId} kitId={kitId} noun={noun} productName={productName} isFirst={count === 0} />
       </div>
     </section>
   )

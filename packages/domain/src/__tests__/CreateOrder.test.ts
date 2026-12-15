@@ -890,6 +890,51 @@ describe('CreateOrder — descuento de kits/combos', () => {
     expect(createPaidOrder).toHaveBeenCalledWith(expect.objectContaining({ total: 180_000, bundleDiscountAmount: 20_000 }))
   })
 
+  it('el cupón recibe las unidades del combo como bundledQuantity (no se aplica sobre ellas)', async () => {
+    const source = { findBundlesForPricing: vi.fn().mockResolvedValue([combo]) }
+    const productRepo = {
+      findById: vi.fn().mockImplementation(async (id: string) => (id === 'A' ? A : id === 'B' ? B : null)),
+    } as unknown as IProductRepository
+    const orderRepo = { create: vi.fn().mockImplementation(async (input) => makeOrder({ total: input.total })) } as unknown as IOrderRepository
+    const paymentService = {
+      createTransaction: vi.fn().mockResolvedValue({ externalId: null, reference: 'r', amountInCents: 0, currency: 'COP' }),
+    } as unknown as IPaymentService
+    const validateCoupon = {
+      execute: vi.fn().mockResolvedValue(ok({ discount: 5_000, eligibleProductIds: ['A'], couponId: 'c1', restriction: 'NONE' })),
+    } as unknown as ValidateCoupon
+    const useCase = new CreateOrder(orderRepo, productRepo, paymentService, undefined, validateCoupon, source as never)
+
+    // 2 × A y 2 × B; el combo (1 A + 2 B) cubre 1 A y 2 B → queda 1 A suelto
+    await useCase.execute({
+      ...base,
+      items: [{ productId: 'A', quantity: 2 }, { productId: 'B', quantity: 2 }],
+      bundles: [{ kitId: 'k1', quantity: 1 }],
+      couponCode: 'PROMO',
+    })
+
+    const passed = (validateCoupon.execute as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    expect(passed.items).toEqual([
+      expect.objectContaining({ productId: 'A', quantity: 2, bundledQuantity: 1 }),
+      expect.objectContaining({ productId: 'B', quantity: 2, bundledQuantity: 2 }),
+    ])
+  })
+
+  it('sin bundles el cupón recibe bundledQuantity 0', async () => {
+    const productRepo = {
+      findById: vi.fn().mockImplementation(async (id: string) => (id === 'A' ? A : B)),
+    } as unknown as IProductRepository
+    const orderRepo = { create: vi.fn().mockImplementation(async (input) => makeOrder({ total: input.total })) } as unknown as IOrderRepository
+    const paymentService = {
+      createTransaction: vi.fn().mockResolvedValue({ externalId: null, reference: 'r', amountInCents: 0, currency: 'COP' }),
+    } as unknown as IPaymentService
+    const validateCoupon = {
+      execute: vi.fn().mockResolvedValue(ok({ discount: 0, eligibleProductIds: [], couponId: 'c1', restriction: 'NONE' })),
+    } as unknown as ValidateCoupon
+    await new CreateOrder(orderRepo, productRepo, paymentService, undefined, validateCoupon).execute({ ...base, couponCode: 'PROMO' })
+    const passed = (validateCoupon.execute as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    expect(passed.items.every((i: { bundledQuantity: number }) => i.bundledQuantity === 0)).toBe(true)
+  })
+
   it('sin bundles no consulta kits', async () => {
     const source = { findBundlesForPricing: vi.fn() }
     const { useCase, create } = setup(source)

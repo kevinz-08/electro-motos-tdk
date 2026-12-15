@@ -9,6 +9,7 @@
  * el carrito. Es informativo: un fallo nunca bloquea la compra, solo muestra un
  * texto neutro.
  */
+import { useMemo } from 'react'
 import { CitySelector } from '@/components/checkout/CitySelector'
 import { useCart } from '@/lib/cart'
 import { useShippingQuote } from '@/lib/shipping-quote'
@@ -17,18 +18,29 @@ import { PartyPopper } from 'lucide-react'
 
 export function ProductShippingEstimate({
   productId,
+  items,
   price,
   freeShippingThreshold,
   className = '',
+  subject = 'Este producto',
 }: {
-  productId: string
-  /** Precio unitario en centavos: se compara con el umbral de envío gratis. */
+  /** Producto a cotizar (1 unidad). Ignorado si se pasa `items`. */
+  productId?: string
+  /** Varias líneas a cotizar a la vez: los productos de un kit o combo. */
+  items?: ReadonlyArray<{ productId: string; quantity: number }>
+  /** Precio en centavos (unitario o del kit): se compara con el umbral de envío gratis. */
   price: number
   freeShippingThreshold: number
   className?: string
+  /** Sujeto de la frase del envío gratis: "Este producto", "Este kit", "Este combo". */
+  subject?: string
 }) {
   const { selectedCity, setSelectedCity } = useCart()
-  const { quote, loading, error } = useShippingQuote(selectedCity, [{ productId, quantity: 1 }])
+  const quoteItems = useMemo(
+    () => (items && items.length > 0 ? items.map((i) => ({ productId: i.productId, quantity: i.quantity })) : productId ? [{ productId, quantity: 1 }] : []),
+    [items, productId],
+  )
+  const { quote, loading, error } = useShippingQuote(selectedCity, quoteItems)
 
   const freeByThreshold = freeShippingThreshold > 0 && price >= freeShippingThreshold
 
@@ -59,7 +71,7 @@ export function ProductShippingEstimate({
       {freeShippingThreshold > 0 && (
         <p className="mt-1 text-xs text-gray-400">
           {freeByThreshold
-            ? `Este producto supera los ${formatCOP(freeShippingThreshold)} del envío gratis.`
+            ? `${subject} supera los ${formatCOP(freeShippingThreshold)} del envío gratis.`
             : `Envío gratis en compras desde ${formatCOP(freeShippingThreshold)}.`}
         </p>
       )}

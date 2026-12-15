@@ -259,6 +259,17 @@ describe('computeBundleDiscount', () => {
     expect(r.discountTotal).toBe(20_000)
   })
 
+  it('informa las unidades de cada producto que quedaron dentro de un kit (bundledUnits)', () => {
+    const r = computeBundleDiscount(lines(3, 6), [{ kitId: 'k1', quantity: 2 }], [combo()])
+    // 2 combos = 2 × A y 4 × B; sobran 1 A y 2 B sueltos
+    expect(r.bundledUnits).toEqual({ A: 2, B: 4 })
+  })
+
+  it('bundledUnits queda vacío si el kit no está completo o no se pidió', () => {
+    expect(computeBundleDiscount(lines(1, 1), [{ kitId: 'k1', quantity: 1 }], [combo()]).bundledUnits).toEqual({})
+    expect(computeBundleDiscount(lines(1, 2), [], [combo()]).bundledUnits).toEqual({})
+  })
+
   it('suma solicitudes repetidas del mismo kit', () => {
     const r = computeBundleDiscount(lines(2, 4), [{ kitId: 'k1', quantity: 1 }, { kitId: 'k1', quantity: 1 }], [combo()])
     expect(r.applied[0]!.quantity).toBe(2)

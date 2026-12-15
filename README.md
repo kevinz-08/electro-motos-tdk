@@ -2469,3 +2469,72 @@ Para no saturar el almacenamiento de Cloudinary, estas subidas usan una **transf
 - Productos, banners del hero, pop-up promocional y fotos de revisores siguen guardando el original (sin cambios).
 - Las imágenes ya subidas antes de este cambio no se tocan.
 - Borrado: una reseña borrada desde el admin borra su foto; una subida que no termina en reseña guardada se borra al instante; reemplazar o borrar la imagen de un kit/combo borra la anterior. Si Cloudinary falla al borrar, la foto queda huérfana (no se reintenta).
+
+---
+
+## 36. Ajustes de categorías, kits, cupones y compatibilidades
+
+Rama `fix/ajustes-categorias-kits-cupones`. Un commit por punto.
+
+### 36.1 FAQ "¿Qué es H2R?"
+
+La pregunta frecuente se llama ahora "¿Qué es H2R?" y explica que H2R ONLINE STORE tiene punto físico en Bucaramanga
+(Carrera 21 #21-58), envía a toda Colombia, solo tiene una web oficial (www.tiendah2r.com) y solo indica compatibilidad verificada.
+
+### 36.2 Menú de categorías visible dentro del catálogo
+
+En `/catalogo*` la barra superior ahora conserva el acceso a las categorías: botón "Categorías" con mega menú en escritorio y
+hamburguesa en móvil (antes solo estaban fuera del catálogo). El mega menú y el menú móvil son los mismos en ambos layouts.
+
+### 36.3 Categoría "Mantenimiento" en Aceites
+
+Aceites tiene una nueva subcategoría **Mantenimiento** (menú de escritorio, móvil, filtro del catálogo y sitemap). Se crea con la migración `20261211000000_category_aceites_mantenimiento`.
+
+### 36.4 "Filtros de aire de alto flujo" en Repuestos
+
+La categoría pasa de Accesorios a **Repuestos** con el nombre "Filtros de aire de alto flujo". Los productos y la URL (`/catalogo?category=filtros-de-aire`) no cambian.
+
+### 36.5 "Balineras" y "Kit de arrastre" en Repuestos
+
+Repuestos suma las subcategorías **Balineras** y **Kit de arrastre**.
+
+### 36.6 "Conectores" en Sistema Eléctrico
+
+La categoría **Conectores** pasa de Repuestos a Sistema Eléctrico. Sus productos y su URL no cambian.
+
+### 36.7 "CarPlay" reemplaza a "Balaclavas" en el menú
+
+El menú de Accesorios muestra **CarPlay** en lugar de Balaclavas. Balaclavas no se elimina: la categoría y sus productos siguen existiendo (accesibles por búsqueda y por el filtro del catálogo).
+
+### 36.8 Compatibilidades: crear el modelo desde el producto
+
+En el editor de compatibilidades de un producto, el modelo se busca escribiendo (marca + modelo). Si no existe, "Crear «…» como modelo nuevo"
+lo da de alta al momento (con su marca si es nueva) y lo deja seleccionado. Cilindraje y años quedan vacíos hasta completarlos en
+`/admin/compatibilidades`. Un modelo que ya existe no se vuelve a crear (se selecciona).
+
+### 36.9 Los cupones no aplican a kits ni combos
+
+Las unidades que forman un kit/combo completo ya tienen su descuento (§35.3), así que ningún cupón las toca: el descuento del cupón se
+calcula solo sobre los productos sueltos. Si el carrito solo tiene kits/combos, el cupón responde que no aplica. La regla vive en el dominio
+(`ValidateCoupon` con `bundledQuantity`) y el servidor la recalcula al crear el pedido; el checkout lo avisa junto al campo del cupón.
+
+### 36.10 Ficha de kit: cuadro arriba, "Incluye" abajo
+
+En `/kits/[slug]` el cuadro de compra (precio y botón) va justo bajo el título; la lista de productos que incluye queda debajo.
+
+### 36.11 Kits y combos con la información de un producto
+
+`/kits/[slug]` y `/combos/[slug]` muestran ahora entrega estimada, costo de envío a la ciudad del comprador (cotiza todos los productos del
+kit), beneficios, política de envíos / cambios / medios de pago / garantía y un botón para compartir y **copiar el enlace**.
+
+### 36.12 Reseñas de kits y combos (backend)
+
+Tabla `KitReview` y endpoints `POST /kit-reviews` (público) y `GET|DELETE /admin/kit-reviews` (ADMIN). Misma mecánica que las reseñas de producto
+(§35.4): se publican al instante, una por correo y kit, correo privado, foto opcional, Turnstile y límite por IP. Requiere
+`prisma migrate deploy` (migración `20261211000500_kit_reviews`).
+
+### 36.13 Reseñas en kits y combos (tienda y admin)
+
+Las fichas de kits y combos tienen su sección "Reseñas de clientes" con formulario propio. Si el kit aún no tiene reseñas, se muestran las de los
+productos que incluye (con aviso); en cuanto tenga una propia, solo se ven las del kit. El admin las gestiona en `/admin/resenas` → pestaña
+"Kits y combos".

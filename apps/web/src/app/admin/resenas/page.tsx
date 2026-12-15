@@ -8,6 +8,7 @@
 import type { Metadata } from 'next'
 import { OPEN_REVIEW_WHERE } from '@h2r/domain'
 import { prisma } from '@/infrastructure/database/prisma-client'
+import { kitPath } from '@h2r/domain'
 import { ReviewAdminList, type AdminReviewRow } from '@/components/admin/ReviewAdminList'
 
 export const metadata: Metadata = { title: 'Reseñas' }
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: 'Reseñas' }
 const PAGE_SIZE = 50
 
 interface PageProps {
-  searchParams: Promise<{ q?: string; rating?: string; page?: string }>
+  searchParams: Promise<{ q?: string; rating?: string; page?: string; tipo?: string }>
 }
 
 export default async function AdminReviewsPage({ searchParams }: PageProps) {
@@ -24,6 +25,48 @@ export default async function AdminReviewsPage({ searchParams }: PageProps) {
   const stars = Number(params.rating)
   const rating = Number.isInteger(stars) && stars >= 1 && stars <= 5 ? stars : null
   const page = Math.max(1, Number.parseInt(params.page ?? '1', 10) || 1)
+
+  const scope = params.tipo === 'kits' ? 'kits' : 'productos'
+
+  if (scope === 'kits') {
+    const kitWhere = {
+      ...(rating ? { rating } : {}),
+      ...(q ? { kit: { name: { contains: q, mode: 'insensitive' as const } } } : {}),
+    }
+    const [kitRows, kitTotal, kitAll] = await Promise.all([
+      prisma.kitReview.findMany({
+        where: kitWhere,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+        include: { kit: { select: { name: true, slug: true, kind: true } } },
+      }),
+      prisma.kitReview.count({ where: kitWhere }),
+      prisma.kitReview.count(),
+    ])
+    const kitReviews: AdminReviewRow[] = kitRows.map((r) => ({
+      id: r.id,
+      rating: r.rating,
+      comment: r.comment,
+      authorName: r.authorName,
+      email: r.email,
+      imageUrl: r.imageUrl,
+      createdAt: r.createdAt.toISOString(),
+      productName: r.kit.name,
+      productHref: `${kitPath(r.kit.kind, r.kit.slug)}#resenas`,
+    }))
+    return (
+      <ReviewAdminList
+        reviews={kitReviews}
+        total={kitTotal}
+        allCount={kitAll}
+        page={page}
+        pageSize={PAGE_SIZE}
+        filters={{ q, rating }}
+        scope="kits"
+      />
+    )
+  }
 
   const where = {
     ...OPEN_REVIEW_WHERE,
@@ -52,7 +95,7 @@ export default async function AdminReviewsPage({ searchParams }: PageProps) {
     imageUrl: r.imageUrl,
     createdAt: r.createdAt.toISOString(),
     productName: r.product.name,
-    productSlug: r.product.slug,
+    productHref: `/producto/${r.product.slug}#resenas`,
   }))
 
   return (

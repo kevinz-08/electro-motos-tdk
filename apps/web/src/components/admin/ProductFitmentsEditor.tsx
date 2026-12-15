@@ -16,7 +16,7 @@
  * Reglas visibles (las hace cumplir `SaveFitment` en el dominio):
  *   - La fuente es obligatoria. Sin ella no hay forma de verificar el dato.
  *   - Solo lo marcado como verificado se publica.
- *   - Aquí no se crean modelos: se dan de alta en /admin/compatibilidades.
+ *   - Si la moto no está en la lista se crea desde el selector (FitmentModelPicker); cilindraje y años se completan en /admin/compatibilidades.
  */
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
@@ -27,6 +27,7 @@ import { FITMENT_NOTES_MAX_LENGTH, FITMENT_SOURCE_MAX_LENGTH, positionLabel } fr
 import type { FitmentPosition, FitmentWithModel, MotorcycleModelWithBrand, OemReference } from '@h2r/domain'
 import { apiClient } from '@/lib/api-client'
 import { revalidateAdminCache } from '@/lib/revalidate'
+import { FitmentModelPicker } from '@/components/admin/FitmentModelPicker'
 import { CACHE_TAGS } from '@/lib/cache-tags'
 
 const INPUT =
@@ -111,6 +112,19 @@ export function ProductFitmentsEditor({ productId }: { productId?: string }) {
     return true
   }
 
+  /** Alta de un modelo desde el editor (la API crea la marca si no existe). */
+  const createModel = async (brandName: string, name: string) => {
+    const res = await apiClient(accessToken).post<MotorcycleModelWithBrand>('/admin/fitments/models', { brandName, name })
+    if (!res.ok) {
+      toast.error(res.error)
+      return null
+    }
+    setModels((prev) => (prev.some((m) => m.id === res.data.id) ? prev : [...prev, res.data]))
+    toast.success(`Modelo creado: ${res.data.brand.name} ${res.data.name}`)
+    await revalidateAdminCache([CACHE_TAGS.fitments, CACHE_TAGS.products])
+    return res.data
+  }
+
   const addFitment = async () => {
     if (!draft.modelId) return toast.error('Elige el modelo de moto')
     if (!draft.source.trim()) return toast.error('La fuente es obligatoria')
@@ -192,7 +206,7 @@ export function ProductFitmentsEditor({ productId }: { productId?: string }) {
         </label>
         <p className="mt-0.5 text-xs text-white/30">
           Se guardan al momento, sin el botón &ldquo;Guardar cambios&rdquo;. Solo las verificadas se publican en la
-          ficha y en el hub del modelo. ¿Falta un modelo? Dalo de alta en{' '}
+          ficha y en el hub del modelo. ¿Falta la moto? Escríbela en el buscador y créala ahí mismo, o complétala en{' '}
           <Link href="/admin/compatibilidades" className="underline hover:text-white/60">
             Compatibilidades
           </Link>
@@ -254,19 +268,13 @@ export function ProductFitmentsEditor({ productId }: { productId?: string }) {
 
       {fitments && (
         <div className="grid gap-2 rounded-lg bg-white/[0.02] p-3 sm:grid-cols-6" onKeyDown={blockEnter}>
-          <select
+          <FitmentModelPicker
+            models={models}
             value={draft.modelId}
-            onChange={(e) => setDraft({ ...draft, modelId: e.target.value })}
-            className={`${INPUT} sm:col-span-3`}
-            aria-label="Modelo de moto"
-          >
-            <option value="">Modelo de moto…</option>
-            {models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.brand.name} {m.name}
-              </option>
-            ))}
-          </select>
+            onChange={(modelId) => setDraft({ ...draft, modelId })}
+            onCreate={createModel}
+            disabled={busy}
+          />
           <select
             value={draft.position}
             onChange={(e) => setDraft({ ...draft, position: e.target.value as FitmentPosition })}

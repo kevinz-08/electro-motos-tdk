@@ -12,6 +12,11 @@ export interface ValidateCouponItem {
   /** Precio unitario en centavos COP. */
   price: number
   quantity: number
+  /**
+   * Unidades de esta línea que pertenecen a un kit/combo completo (computeBundleDiscount).
+   * Esas unidades ya tienen su descuento, así que el cupón no las cuenta. Sin dato = 0.
+   */
+  bundledQuantity?: number
 }
 
 export interface ValidateCouponInput {
@@ -36,6 +41,10 @@ export interface ValidateCouponOutput {
 }
 
 /** Mensajes estables — el checkout los muestra junto a un CTA de login/registro (status 403). */
+/** Mensaje cuando el carrito solo tiene unidades de kits/combos (ya con descuento). */
+export const COUPON_NOT_APPLICABLE_TO_BUNDLES_MESSAGE =
+  'Los kits y combos ya incluyen descuento: el cupón no aplica a ellos'
+
 export const COUPON_REQUIRES_ACCOUNT_MESSAGE = 'Inicia sesión o crea una cuenta para usar este cupón'
 export const COUPON_FIRST_PURCHASE_REQUIRES_ACCOUNT_MESSAGE = 'El cupón de primera compra requiere crear una cuenta'
 
@@ -111,7 +120,16 @@ export class ValidateCoupon {
       }
     }
 
-    const eligibleItems = input.items.filter(item => {
+    // Las unidades que pertenecen a un kit/combo ya llevan descuento: el cupón solo cuenta las sueltas.
+    const couponQuantity = (item: ValidateCouponItem) =>
+      Math.max(0, item.quantity - Math.max(0, item.bundledQuantity ?? 0))
+    const looseItems = input.items.filter(item => couponQuantity(item) > 0)
+
+    if (input.items.length > 0 && looseItems.length === 0) {
+      return err(new AppError('VALIDATION_ERROR', COUPON_NOT_APPLICABLE_TO_BUNDLES_MESSAGE))
+    }
+
+    const eligibleItems = looseItems.filter(item => {
       if (coupon.scope === 'STORE') return true
       if (coupon.scope === 'PRODUCT') return item.productId === coupon.productId
       // CATEGORY: cascade — item's direct category or its parent must be in categoryIds
@@ -126,7 +144,7 @@ export class ValidateCoupon {
     }
 
     const eligibleSubtotal = eligibleItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
+      (sum, item) => sum + item.price * couponQuantity(item),
       0,
     )
     const discount = calculateDiscount(coupon, eligibleSubtotal)

@@ -4,6 +4,133 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 235. Reseñas de kits y combos en la tienda y en el admin
+
+**Qué se pidió:** reseñas por kit; si el kit no tiene, las de sus productos como respaldo.
+- `lib/cache.ts`: `getCachedKitReviews(kitId)` (tags `reviews` + `kits`). Con reseñas propias devuelve solo esas; sin ellas devuelve `fallback`
+  (resumen y últimas reseñas de los productos que incluye el kit).
+- `ProductReviewsSection` y `PublicReviewForm` aceptan `kitId` y `noun` ('kit' | 'combo'): el formulario publica en `POST /kit-reviews`.
+  Mientras no haya reseñas propias se muestran las del respaldo con el aviso "esto opinan los clientes de los productos que incluye";
+  el formulario sigue siendo del kit. El conteo y la ficha solo cuentan las propias.
+- `/kits/[slug]` y `/combos/[slug]`: sección de reseñas; `kitJsonLd` declara `aggregateRating` solo con reseñas PROPIAS y por encima de `reviewsMinCount`
+  (nunca con las del respaldo, que no son del kit).
+- `/admin/resenas?tipo=kits`: pestaña "Kits y combos" para ver y borrar sus reseñas (`DELETE /admin/kit-reviews/:id`). `AdminReviewRow.productSlug`
+  pasa a `productHref` para enlazar a producto, kit o combo.
+
+---
+
+## 234. Reseñas propias de kits y combos (base de datos, dominio y API)
+
+**Qué se pidió:** las reseñas de un kit/combo deben ser del kit; si no tiene, se muestran las de sus productos (respaldo). Esta entrada es el backend; la tienda y el admin van en la siguiente.
+- **BD:** nuevo modelo `KitReview` (misma forma que `ProductReview`, única por `(kitId, email)`, CHECK rating 1–5, FK con borrado en cascada) y relación `Kit.reviews`.
+  Migración `20261211000500_kit_reviews` (solo crea una tabla: no toca datos existentes). Producción: `prisma migrate deploy`.
+- **Dominio:** `validateReviewFields` (reglas de forma comunes a producto y kit, extraídas de `SubmitProductReview`, que ahora la usa),
+  `IKitReviewRepository`, `SubmitKitReview`, `DeleteKitReview`.
+- **API:** `PrismaKitReviewRepository` (`KIT_REVIEW_REPOSITORY`), `POST /kit-reviews` (público, multipart, Turnstile + campo trampa + límite 3/10 min por IP, como el de producto),
+  `GET /admin/kit-reviews` y `DELETE /admin/kit-reviews/:id` (ADMIN). Invalidan los tags `reviews` y `kits`.
+- **Tests:** `KitReview.test.ts` (16, dominio) y `kit-reviews.test.ts` (7, API). Dominio 497 y API 303 en verde; las reseñas de producto siguen igual.
+
+---
+
+## 233. Kits y combos: misma información que un producto individual
+
+**Qué se pidió:** que combos y kits muestren lo mismo que un producto (envío aproximado, estimación de entrega, beneficios, política de envíos) y que se pueda copiar su enlace.
+- Nuevo `components/store/BundleInfo.tsx`: `BundleDeliveryInfo` (`DeliveryEstimate` + `ProductShippingEstimate`, oculto si no hay unidades),
+  `BundleBenefits` (ahorro, piezas y descuento automático, calculados con los datos del kit) y `BundlePolicies` (`ProductPolicyInfo`: envíos,
+  cambios, medios de pago, garantía; sin acordeón de compatibilidad).
+- `ProductShippingEstimate` acepta `items` (varias líneas) y `subject` ("Este kit/combo"): cotiza todos los productos del kit a la vez.
+  Con `productId` se comporta igual que antes.
+- `/kits/[slug]` y `/combos/[slug]`: bloques de entrega/envío bajo la compra; beneficios y políticas; botón de compartir con "Copiar vínculo" (`ShareProductButton`) junto al título.
+- `lib/bundle-info.ts` (+ tests): `bundleSavingsPercent` (redondea hacia abajo) y `bundlePieceCount`.
+- Las reseñas se hacen en el commit siguiente (requieren migración).
+
+---
+
+## 232. Ficha de kit: el cuadro de compra arriba y "Incluye" abajo
+
+**Qué se pidió:** al ver un kit, que arriba esté el cuadro y abajo lo que incluye.
+- `kits/[slug]/page.tsx`: tras el título y la descripción va `KitCard` (precio + "Agregar kit"); la lista "Incluye" pasa debajo.
+- Se quita el `PriceTag` suelto que había encima de "Incluye": con el cuadro arriba mostraba el mismo precio dos veces seguidas.
+
+---
+
+## 231. Cupones: no aplican a kits ni combos
+
+**Qué se pidió:** los cupones de descuento no deben aplicarse a combos y kits, porque ya llevan descuento.
+- `Kit.ts`: `computeBundleDiscount` devuelve además `bundledUnits` (productId → unidades dentro de un kit/combo completo).
+- `ValidateCoupon`: cada ítem acepta `bundledQuantity`; el cupón solo cuenta `quantity - bundledQuantity`. Si todo el carrito
+  son unidades de kits responde "Los kits y combos ya incluyen descuento: el cupón no aplica a ellos"
+  (`COUPON_NOT_APPLICABLE_TO_BUNDLES_MESSAGE`). Un mismo producto suelto y dentro de un kit solo descuenta las unidades sueltas.
+- `CreateOrder`: pasa `bundledQuantity` al cupón con los kits de la BD (el cliente solo manda id y cantidad), así el cobro no depende del navegador.
+- API: `POST /coupons/validate` acepta `bundles` (`ValidateCouponBundleDto`) y calcula lo mismo con `KIT_REPOSITORY`.
+- Checkout: envía `bundles` al validar y muestra el aviso "Los kits y combos ya incluyen descuento: el cupón no se aplica a sus productos".
+- **Tests:** Kit (+2), ValidateCoupon (+5), CreateOrder (+2), `coupons.controller.test.ts` (4, nuevo). Dominio 481 y API 300 en verde.
+
+---
+
+## 230. Compatibilidades: crear el modelo de moto al momento
+
+**Qué se pidió:** si la moto no está en la lista de compatibilidades, poder escribirla; que la tabla no quede en blanco.
+- Antes: `ProductFitmentsEditor` solo tenía un `<select>` con los modelos de la BD; sin la moto (o sin modelos) no había forma de seguir.
+- Nuevo `FitmentModelPicker`: buscador con autocompletado (marca + modelo, sin tildes, también por alias). Si no hay coincidencia exacta
+  ofrece "Crear «texto» como modelo nuevo" con marca (lista de marcas existentes) y modelo precargados; crea con `POST /admin/fitments/models`
+  (crea la marca si no existe), lo selecciona e invalida la caché `fitments`/`products`. Sin modelos muestra un aviso en vez de quedar vacío.
+- Si el modelo ya existe se selecciona sin crear: el upsert de la API pisaría su cilindraje y años con null.
+- `lib/fitment-model-search.ts` (+ 15 tests Vitest): `filterModels`, `splitBrandModel`, `findExistingModel`, `hasExactMatch`.
+
+---
+
+## 229. Categorías: "Balaclavas" sale del menú y entra "CarPlay"
+
+- `Navbar`: "Balaclavas" se quita del menú de Accesorios y se pone "CarPlay" en su lugar.
+- La categoría `balaclavas` y sus productos NO se borran (siguen en la BD y en `catalog.ts`); solo dejan de mostrarse en el menú.
+- Nueva categoría `carplay` (migración `20261211000400_category_accesorios_carplay`).
+
+---
+
+## 228. Categorías: "Conectores" pasa a Sistema Eléctrico
+
+- `conectores` se mueve de Repuestos a Sistema Eléctrico (menú, `catalog.ts`, migración `20261211000300_category_conectores_sistema_electrico`). Slug y productos intactos.
+
+---
+
+## 227. Categorías: "Balineras" y "Kit de arrastre" en Repuestos
+
+- Nuevas subcategorías `balineras` y `kit-de-arrastre` bajo Repuestos (menú, `catalog.ts`, migración `20261211000200_category_repuestos_balineras_arrastre`).
+
+---
+
+## 226. Categorías: "Filtros de aire de alto flujo" pasa a Repuestos
+
+- `filtros-de-aire` se mueve de Accesorios a Repuestos y se renombra "Filtros de aire de alto flujo" (menú, `catalog.ts` y migración `20261211000100_category_filtros_alto_flujo_repuestos`). Slug y productos no cambian, así que las URLs siguen igual.
+
+---
+
+## 225. Categorías: "Mantenimiento" dentro de Aceites
+
+- Nueva subcategoría `mantenimiento` bajo Aceites: menú (`Navbar` → `MEGA_MENU`), `catalog.ts` y migración `20261211000000_category_aceites_mantenimiento` (idempotente, `ON CONFLICT DO NOTHING`).
+- Para verla en producción: `prisma migrate deploy` y revalidar la caché (`categories`, `catalog`, `home`).
+
+---
+
+## 224. Catálogo: el menú de categorías ya no desaparece al entrar a una categoría
+
+**Qué se pidió:** al entrar a una categoría desaparecían las 3 líneas del menú; que sigan visibles para poder cambiar de categoría.
+- Causa: `Navbar` usaba un layout aparte para `/catalogo*` (logo, buscador, cuenta y carrito) sin hamburguesa ni menú de categorías.
+- `Navbar.tsx`: el mega menú y el menú móvil se extraen a `menuPanelsEl` y los usan ambos layouts. El layout del catálogo suma el
+  botón "Categorías" (desktop, con hover) y la hamburguesa (móvil). `FilterDrawer` no cambia.
+
+---
+
+## 223. FAQ: "¿Qué es H2R?"
+
+**Qué se pidió:** corregir la pregunta frecuente sobre qué es H2R.
+- `apps/web/src/lib/faq.ts`: la pregunta pasa a "¿Qué es H2R?". Respuesta: H2R ONLINE STORE, tienda de repuestos y accesorios con punto
+  físico en Bucaramanga (Carrera 21 #21-58), envíos a toda Colombia, única web oficial www.tiendah2r.com y compatibilidad solo
+  indicada cuando está verificada. La misma fuente alimenta el acordeón y el JSON-LD `FAQPage`.
+
+---
+
 ## 222. Turnstile en el despliegue del API
 
 - `.github/workflows/ci.yml`: `TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}` en `--update-env-vars` del deploy a Cloud Run.

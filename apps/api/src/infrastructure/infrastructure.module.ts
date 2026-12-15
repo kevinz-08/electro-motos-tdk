@@ -3,6 +3,7 @@ import { PrismaModule } from './database/prisma.module'
 import {
   COUPON_REPOSITORY,
   REVIEW_REPOSITORY,
+  KIT_REVIEW_REPOSITORY,
   PRODUCT_REPOSITORY,
   PRODUCT_DESCRIPTION_REPOSITORY,
   ORDER_REPOSITORY,
@@ -37,6 +38,7 @@ import { EmailQueueService } from './services/EmailQueueService'
 import { ReviewImageStorageService } from './services/ReviewImageStorageService'
 import { TurnstileService } from './services/TurnstileService'
 import { PrismaReviewRepository } from './repositories/PrismaReviewRepository'
+import { PrismaKitReviewRepository } from './repositories/PrismaKitReviewRepository'
 import { PrismaCrossSellRepository } from './repositories/PrismaCrossSellRepository'
 import { PrismaKitRepository } from './repositories/PrismaKitRepository'
 import { PrismaTechnicalReviewerRepository } from './repositories/PrismaTechnicalReviewerRepository'
@@ -61,6 +63,7 @@ import {
   providers: [
     { provide: COUPON_REPOSITORY,              useClass: PrismaCouponRepository },
     { provide: REVIEW_REPOSITORY,              useClass: PrismaReviewRepository },
+    { provide: KIT_REVIEW_REPOSITORY,          useClass: PrismaKitReviewRepository },
     { provide: PRODUCT_REPOSITORY,             useClass: PrismaProductRepository },
     { provide: INVENTORY_REPOSITORY,           useClass: PrismaStockSyncRepository },
     SyncFileParserService,
@@ -100,6 +103,7 @@ import {
   exports: [
     COUPON_REPOSITORY,
     REVIEW_REPOSITORY,
+    KIT_REVIEW_REPOSITORY,
     INVENTORY_REPOSITORY,
     SyncFileParserService,
     PrismaModule,

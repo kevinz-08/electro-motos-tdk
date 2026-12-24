@@ -44,7 +44,23 @@ interface Suggestion {
 
 // ─── Datos del mega menu ──────────────────────────────────────────────────────
 
-const MEGA_MENU = [
+interface MenuItem {
+  name: string
+  slug: string
+}
+
+/**
+ * Ordena las subcategorías de la más larga a la más corta (número de caracteres del nombre).
+ * A igual longitud, orden alfabético en español: el resultado es siempre el mismo.
+ */
+function sortByNameLength(items: MenuItem[]): MenuItem[] {
+  return [...items].sort(
+    (a, b) => b.name.length - a.name.length || a.name.localeCompare(b.name, 'es'),
+  )
+}
+
+// El orden de las subcategorías aquí no importa: MEGA_MENU las ordena por longitud.
+const RAW_MEGA_MENU: (MenuItem & { children: MenuItem[] })[] = [
   {
     name: 'Sistema Eléctrico', slug: 'sistema-electrico',
     children: [
@@ -101,6 +117,12 @@ const MEGA_MENU = [
     ],
   },
 ]
+
+/** Menú que se muestra (escritorio y móvil): subcategorías de mayor a menor longitud. */
+const MEGA_MENU = RAW_MEGA_MENU.map((parent) => ({
+  ...parent,
+  children: sortByNameLength(parent.children),
+}))
 
 // Alias planos para el menú móvil
 const ALL_CATEGORIES = MEGA_MENU.map(({ name, slug }) => ({ name, slug }))

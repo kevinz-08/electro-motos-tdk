@@ -2538,3 +2538,9 @@ Tabla `KitReview` y endpoints `POST /kit-reviews` (público) y `GET|DELETE /admi
 Las fichas de kits y combos tienen su sección "Reseñas de clientes" con formulario propio. Si el kit aún no tiene reseñas, se muestran las de los
 productos que incluye (con aviso); en cuanto tenga una propia, solo se ven las del kit. El admin las gestiona en `/admin/resenas` → pestaña
 "Kits y combos".
+
+### 36.14 Subcategorías del menú ordenadas por longitud
+
+En el mega menú de escritorio y en el menú móvil, las subcategorías de cada categoría padre se muestran de la más larga (arriba) a la más
+corta (abajo), según el número de caracteres del nombre; a igual longitud, en orden alfabético. El orden se calcula en `Navbar.tsx`
+(`sortByNameLength`), así que una subcategoría nueva queda en su lugar sin acomodarla a mano. El orden de las categorías padre no cambia.

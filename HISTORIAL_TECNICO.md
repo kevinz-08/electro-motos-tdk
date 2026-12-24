@@ -4,6 +4,16 @@ Registro cronológico de todos los cambios de código realizados durante el desa
 
 ---
 
+## 236. Menú de categorías: subcategorías de la más larga a la más corta
+
+**Qué se pidió:** en el navbar, las subcategorías de cada categoría padre ordenadas de mayor longitud (arriba) a menor (abajo).
+- `components/nav/Navbar.tsx`: la lista escrita a mano pasa a `RAW_MEGA_MENU`; `MEGA_MENU` se deriva de ella aplicando `sortByNameLength`
+  a los hijos de cada padre (número de caracteres del nombre, descendente; a igual longitud, `localeCompare('es')` para un orden estable).
+- Afecta al mega menú de escritorio y al acordeón del menú móvil (ambos leen `MEGA_MENU`). El orden de las categorías padre no cambia.
+- Una subcategoría nueva queda ordenada sola, sin importar dónde se escriba en `RAW_MEGA_MENU`.
+
+---
+
 ## 235. Reseñas de kits y combos en la tienda y en el admin
 
 **Qué se pidió:** reseñas por kit; si el kit no tiene, las de sus productos como respaldo.
